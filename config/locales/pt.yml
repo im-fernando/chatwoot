@@ -273,6 +273,17 @@ pt:
     attachment: 'Anexo'
     no_content: 'Sem conteúdo'
   conversations:
+    menu_triage:
+      menu: 'Escolha o setor digitando o número:'
+      invalid: 'Opção inválida. Digite o número de um dos setores:'
+      unavailable: '*%{label}* não está em atendimento agora (atendimento %{schedule}). Escolha outra opção:'
+      unavailable_now: 'indisponível agora (atendimento %{schedule})'
+      hours: 'das %{start} às %{end}'
+      days_range: 'de %{from} a %{to}'
+      day_names: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+      media_note:
+        one: 'O cliente enviou 1 mídia antes de escolher o setor. Confira acima.'
+        other: 'O cliente enviou %{count} mídias antes de escolher o setor. Confira acima.'
     captain:
       handoff: 'A transferir para outro agente que lhe prestará assistência adicional.'
     messages:

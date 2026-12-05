@@ -647,7 +647,8 @@
       "ACCOUNT_HEALTH": "Account Health",
       "CSAT": "CSAT",
       "VOICE": "Voz",
-      "CALLS": "Calls"
+      "CALLS": "Calls",
+      "MENU_TRIAGE": "Menu de setores"
     },
     "VOICE_CONFIGURATION": {
       "ENABLE_VOICE": {
@@ -1277,6 +1278,50 @@
       "INSTAGRAM": "Instagram",
       "TIKTOK": "TikTok",
       "VOICE": "Voz"
+    },
+    "MENU_TRIAGE": {
+      "TITLE": "Menu de setores",
+      "SUBTITLE": "Conversas novas do WhatsApp ficam pendentes até o cliente escolher o setor pelo número. Depois disso a conversa abre atribuída ao time do setor. O que ele mandou antes da escolha (áudio, fotos) continua na conversa.",
+      "MENU_MESSAGE": {
+        "LABEL": "Mensagem do menu",
+        "HELP": "Enviada primeiro. A lista numerada de setores é adicionada embaixo automaticamente.",
+        "PLACEHOLDER": "Olá! Para agilizar seu atendimento, escolha o setor digitando o número:"
+      },
+      "OPTIONS": {
+        "LABEL": "Setores",
+        "HELP": "A ordem define o número que o cliente digita. Dias e horário são opcionais: fora deles o setor aparece como indisponível no menu, e se o cliente escolher mesmo assim, recebe o horário de atendimento.",
+        "SECTOR": "Nome do setor",
+        "SECTOR_PLACEHOLDER": "PDV/PAY (sistema dos frentistas)",
+        "TEAM": "Time",
+        "TEAM_PLACEHOLDER": "Selecione um time",
+        "START_TIME": "Abre às",
+        "END_TIME": "Fecha às",
+        "ADD": "Adicionar setor",
+        "DAYS": "Dias",
+        "DAY_NAMES": {
+          "0": "D",
+          "1": "S",
+          "2": "T",
+          "3": "Q",
+          "4": "Q",
+          "5": "S",
+          "6": "S"
+        }
+      },
+      "INVALID_MESSAGE": {
+        "LABEL": "Mensagem de opção inválida",
+        "HELP": "Enviada quando o cliente responde algo que não é uma opção. A lista de setores é adicionada embaixo.",
+        "PLACEHOLDER": "Opção inválida. Digite o número de um dos setores:"
+      },
+      "CONFIRMATION_MESSAGE": {
+        "LABEL": "Mensagem de confirmação",
+        "HELP": "Enviada depois da escolha. Use {protocol} para o número do protocolo e {sector} para o setor escolhido. Deixe vazio para não enviar nada.",
+        "PLACEHOLDER": "Seu protocolo de atendimento é {protocol}. Aguarde, em breve o setor {sector} vai te atender."
+      },
+      "NO_OPTIONS": "Adicione pelo menos um setor com time antes de ativar o menu.",
+      "SAVE": "Salvar",
+      "SAVE_SUCCESS": "Menu de setores salvo",
+      "SAVE_ERROR": "Não foi possível salvar o menu de setores"
     }
   }
 }

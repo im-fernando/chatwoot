@@ -91,6 +91,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
 
       inbox_params = permitted_params.except(:channel, :csat_config)
       inbox_params[:csat_config] = format_csat_config(permitted_params[:csat_config]) if permitted_params[:csat_config].present?
+      inbox_params[:menu_triage_config] = permitted_params[:menu_triage_config].to_h if permitted_params.key?(:menu_triage_config)
       @inbox.update!(inbox_params)
       update_inbox_working_hours
       update_channel if channel_update_required?
@@ -276,7 +277,9 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
      :lock_to_single_conversation, :portal_id, :sender_name_type, :business_name,
      { csat_config: [:display_type, :message, :button_text, :language, :text_flow_enabled,
                      { survey_rules: [:operator, { values: [] }],
-                       template: [:name, :template_id, :friendly_name, :content_sid, :approval_sid, :created_at, :language, :status] }] }]
+                       template: [:name, :template_id, :friendly_name, :content_sid, :approval_sid, :created_at, :language, :status] }] },
+     { menu_triage_config: [:enabled, :menu_message, :invalid_message, :confirmation_message,
+                            { options: [:label, :team_id, :start_time, :end_time, { days: [] }] }] }]
   end
 
   def permitted_params(channel_attributes = [])

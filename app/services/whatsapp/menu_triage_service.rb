@@ -1,0 +1,195 @@
+# Sector menu for WhatsApp inboxes: new conversations start as pending, the contact picks a
+# sector by number (or by tapping an interactive option, which arrives as its title) and the
+# conversation opens assigned to that sector's team. Configured per inbox in `menu_triage_config`:
+#   { 'enabled' => true, 'menu_message' => '...', 'invalid_message' => '...', 'confirmation_message' => '...',
+#     'options' => [{ 'label' => 'PDV', 'team_id' => 1, 'days' => [1, 2, 3, 4, 5], 'start_time' => '07:00', 'end_time' => '17:00' }] }
+class Whatsapp::MenuTriageService
+  STATE_KEY = 'menu_triage'.freeze
+  # Customers often send several messages in a row (audio + "oi" + ...). Within this window after
+  # the menu went out, non-numeric messages are left alone instead of answered with "invalid option".
+  BURST_WINDOW = 1.minute
+  CHOICE_PATTERN = /\A(?:op[cç][aã]o\s*)?(\d{1,2})[\s.)\-]*\z/i
+  NAME_REPLY_MAX_WORDS = 6
+  NAME_STOPWORDS = %w[dos das que com para por setor].freeze
+
+  pattr_initialize [:conversation!, :message!]
+
+  def self.enabled_for?(inbox)
+    config = inbox.menu_triage_config
+    inbox.whatsapp? && config['enabled'] == true && config['options'].present?
+  end
+
+  def perform
+    return unless message.incoming? && self.class.enabled_for?(inbox)
+
+    conversation.with_lock do
+      next unless conversation.pending? && state['status'] != 'completed'
+
+      I18n.with_locale(account.locale) { handle_message }
+    end
+  end
+
+  private
+
+  delegate :inbox, :account, to: :conversation
+
+  def handle_message
+    option = selected_option
+    if option.nil?
+      reply_to_unknown_input
+    elsif available?(option)
+      route_to(option)
+    else
+      send_reply("#{I18n.t('conversations.menu_triage.unavailable', label: option['label'], schedule: schedule_text(option))}\n\n#{options_text}")
+      mark_awaiting_choice
+    end
+  end
+
+  def reply_to_unknown_input
+    if state['status'] == 'awaiting_choice'
+      return if within_burst_window? && !numeric_input?
+
+      send_reply("#{config['invalid_message'].presence || I18n.t('conversations.menu_triage.invalid')}\n\n#{options_text}")
+    else
+      send_reply("#{config['menu_message'].presence || I18n.t('conversations.menu_triage.menu')}\n\n#{options_text}")
+    end
+    mark_awaiting_choice
+  end
+
+  def selected_option
+    text = message.content.to_s.strip
+    return if text.blank?
+
+    number = text[CHOICE_PATTERN, 1]
+    return options[number.to_i - 1] if number && number.to_i.between?(1, options.size)
+
+    option_by_name(text)
+  end
+
+  # Customers often type the sector name instead of its number ("pdv", "é o fiscal"). Short replies
+  # are matched against the words of each label; the option sharing the most words wins, and a tie
+  # (e.g. a word present in two labels) counts as no choice so the menu is shown again.
+  def option_by_name(text)
+    words = name_words(text)
+    return if words.empty? || words.size > NAME_REPLY_MAX_WORDS
+
+    scores = options.map { |option| (name_words(option['label']) & words).size }
+    best = scores.max
+    return if best.zero? || scores.count(best) > 1
+
+    options[scores.index(best)]
+  end
+
+  def name_words(text)
+    I18n.transliterate(text.to_s.downcase).scan(/[a-z0-9]+/).select { |word| word.length >= 3 } - NAME_STOPWORDS
+  end
+
+  def numeric_input?
+    message.content.to_s.strip.match?(CHOICE_PATTERN)
+  end
+
+  def within_burst_window?
+    state['prompted_at'].present? && Time.zone.parse(state['prompted_at']) > BURST_WINDOW.ago
+  end
+
+  def route_to(option)
+    team = account.teams.find_by(id: option['team_id'])
+    conversation.update!(
+      status: :open,
+      team: team,
+      additional_attributes: conversation.additional_attributes.merge(STATE_KEY => { 'status' => 'completed', 'sector' => option['label'] })
+    )
+    send_confirmation(option)
+    send_media_note
+  end
+
+  def send_confirmation(option)
+    template = config['confirmation_message']
+    return if template.blank?
+
+    send_reply(template.gsub('{{protocolo}}', protocol).gsub('{{setor}}', option['label'].to_s))
+  end
+
+  # The bot only shows the menu, so whatever the customer sent before choosing (usually an audio
+  # explaining the problem) stays above it in the conversation. This note points the agent to it.
+  def send_media_note
+    media_count = conversation.messages.incoming.where.not(id: message.id).joins(:attachments).distinct.count
+    return if media_count.zero?
+
+    Messages::MessageBuilder.new(nil, conversation, { content: I18n.t('conversations.menu_triage.media_note', count: media_count),
+                                                      private: true }).perform
+  end
+
+  def options_text
+    options.each_with_index.map do |option, index|
+      line = "#{index + 1} — #{option['label']}"
+      available?(option) ? line : "#{line} ⚠️ #{I18n.t('conversations.menu_triage.unavailable_now', schedule: schedule_text(option))}"
+    end.join("\n")
+  end
+
+  # `days` holds weekday numbers (0 = Sunday) the sector works; empty means every day.
+  # `start_time`/`end_time` ("HH:MM", inbox timezone) are optional; an end before the start crosses midnight.
+  def available?(option)
+    now = Time.current.in_time_zone(inbox.timezone)
+    days = Array(option['days'])
+    return false if days.present? && days.map(&:to_i).exclude?(now.wday)
+
+    within_hours?(option, now.strftime('%H:%M'))
+  end
+
+  def within_hours?(option, now)
+    start_time = option['start_time']
+    end_time = option['end_time']
+    return true if start_time.blank? || end_time.blank?
+    return now >= start_time && now < end_time if start_time <= end_time
+
+    now >= start_time || now < end_time
+  end
+
+  # "seg a sex, das 07:00 às 17:00" — only the parts the sector actually restricts.
+  def schedule_text(option)
+    parts = [days_text(Array(option['days']).map(&:to_i).sort)]
+    if option['start_time'].present? && option['end_time'].present?
+      parts << I18n.t('conversations.menu_triage.hours', start: option['start_time'], end: option['end_time'])
+    end
+    parts.compact.join(', ')
+  end
+
+  def days_text(days)
+    return if days.empty? || days.size == 7
+
+    names = I18n.t('conversations.menu_triage.day_names')
+    consecutive = days.size >= 3 && days.each_cons(2).all? { |a, b| b == a + 1 }
+    return I18n.t('conversations.menu_triage.days_range', from: names[days.first], to: names[days.last]) if consecutive
+
+    days.map { |day| names[day] }.join(', ')
+  end
+
+  def protocol
+    "##{conversation.display_id.to_s.rjust(4, '0')}"
+  end
+
+  def mark_awaiting_choice
+    conversation.update!(
+      additional_attributes: conversation.additional_attributes.merge(
+        STATE_KEY => { 'status' => 'awaiting_choice', 'prompted_at' => Time.current.iso8601 }
+      )
+    )
+  end
+
+  def send_reply(text)
+    Messages::MessageBuilder.new(nil, conversation, { content: text, private: false }).perform
+  end
+
+  def state
+    conversation.additional_attributes[STATE_KEY] || {}
+  end
+
+  def config
+    inbox.menu_triage_config
+  end
+
+  def options
+    config['options']
+  end
+end

@@ -44,6 +44,8 @@ class Whatsapp::IncomingMessageBaseService
       set_conversation
       create_messages
     end
+
+    Whatsapp::MenuTriageService.new(conversation: @conversation, message: @message).perform if @message && !outgoing_echo
   end
 
   def process_statuses

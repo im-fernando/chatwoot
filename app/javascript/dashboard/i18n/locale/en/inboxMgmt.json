@@ -674,7 +674,8 @@
       "ACCOUNT_HEALTH": "Account Health",
       "CSAT": "CSAT",
       "VOICE": "Voice",
-      "CALLS": "Calls"
+      "CALLS": "Calls",
+      "MENU_TRIAGE": "Sector menu"
     },
     "VOICE_CONFIGURATION": {
       "ENABLE_VOICE": {
@@ -1380,6 +1381,50 @@
       "INSTAGRAM": "Instagram",
       "TIKTOK": "TikTok",
       "VOICE": "Voice"
+    },
+    "MENU_TRIAGE": {
+      "TITLE": "Sector menu",
+      "SUBTITLE": "New WhatsApp conversations wait as pending until the contact picks a sector by number. The conversation then opens assigned to that sector's team. Anything sent before the choice (audio, photos) stays in the conversation.",
+      "MENU_MESSAGE": {
+        "LABEL": "Menu message",
+        "HELP": "Sent first. The numbered sector list is added below it automatically.",
+        "PLACEHOLDER": "Hi! To speed up your support, choose the sector by typing its number:"
+      },
+      "OPTIONS": {
+        "LABEL": "Sectors",
+        "HELP": "The order defines the number the contact types. Days and hours are optional: outside them the sector shows as unavailable in the menu and the contact is told when it works.",
+        "SECTOR": "Sector name",
+        "SECTOR_PLACEHOLDER": "PDV/PAY (attendants system)",
+        "TEAM": "Team",
+        "TEAM_PLACEHOLDER": "Select a team",
+        "START_TIME": "Opens at",
+        "END_TIME": "Closes at",
+        "ADD": "Add sector",
+        "DAYS": "Days",
+        "DAY_NAMES": {
+          "0": "S",
+          "1": "M",
+          "2": "T",
+          "3": "W",
+          "4": "T",
+          "5": "F",
+          "6": "S"
+        }
+      },
+      "INVALID_MESSAGE": {
+        "LABEL": "Invalid option message",
+        "HELP": "Sent when the contact replies with something that is not an option. The sector list is added below it.",
+        "PLACEHOLDER": "Invalid option. Type the number of one of the sectors:"
+      },
+      "CONFIRMATION_MESSAGE": {
+        "LABEL": "Confirmation message",
+        "HELP": "Sent after the choice. Use {protocol} for the ticket number and {sector} for the chosen sector. Leave empty to send nothing.",
+        "PLACEHOLDER": "Your ticket number is {protocol}. Please wait, the {sector} team will be with you shortly."
+      },
+      "NO_OPTIONS": "Add at least one sector with a team before enabling the menu.",
+      "SAVE": "Save",
+      "SAVE_SUCCESS": "Sector menu saved",
+      "SAVE_ERROR": "Could not save the sector menu"
     }
   }
 }

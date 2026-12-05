@@ -4,12 +4,15 @@ module Whatsapp::IncomingMessageServiceHelpers
   end
 
   def conversation_params
-    {
+    attrs = {
       account_id: @inbox.account_id,
       inbox_id: @inbox.id,
       contact_id: @contact.id,
       contact_inbox_id: @contact_inbox.id
     }
+    # Conversations wait as pending (hidden from agents' open list) until the contact picks a sector.
+    attrs[:status] = :pending if Whatsapp::MenuTriageService.enabled_for?(@inbox)
+    attrs
   end
 
   def processed_params

@@ -1,0 +1,119 @@
+# Menu de setores no WhatsApp
+
+Quando um cliente manda mensagem pela primeira vez, ele recebe um menu numerado com os
+setores (PDV, Gerencial, Fiscal...). O número que ele digita decide para qual **time** a
+conversa vai. Até ele escolher, a conversa fica **pendente** e não aparece na fila dos
+atendentes.
+
+Vale para inboxes **WhatsApp** (Evolution API, Cloud API, 360dialog). Cada inbox liga ou
+desliga o menu separadamente.
+
+## Por que desenvolvido e não feito com Automações
+
+As Automações nativas do Chatwoot não dão conta:
+
+| Necessidade | Automação nativa | Menu de setores |
+|---|---|---|
+| Esconder a conversa até o cliente escolher | ❌ | ✅ fica pendente |
+| Saber se o "1" é resposta ao menu ou fala no meio do atendimento | ❌ "1" a qualquer momento troca o time | ✅ guarda em que passo o cliente está |
+| Responder "opção inválida" quando chega áudio, foto ou texto solto | ❌ | ✅ |
+| Cliente que digita o nome do setor em vez do número | ❌ | ✅ |
+| Setor com dias e horário (ex.: Fiscal só de seg a sex, das 7h às 17h) | ❌ | ✅ |
+| Protocolo para o cliente | ❌ | ✅ |
+
+Um bot externo (Typebot, n8n) resolveria a lógica, mas a conversa ficaria fora do Chatwoot
+até a escolha e o atendente perderia o que o cliente mandou antes, como o áudio contando o
+problema.
+
+## Como configurar
+
+1. **Crie os times**: Configurações → Times. Um time por setor (ex.: PDV, Gerencial), com
+   os atendentes de cada um. Se o time tiver **atribuição automática** ligada, a conversa já
+   cai para um atendente do time. Se não, fica no time esperando alguém assumir.
+2. **Abra a inbox**: Configurações → Caixas de entrada → escolha a inbox WhatsApp → aba
+   **Menu de setores**.
+3. **Ligue o menu** e preencha:
+   - **Mensagem do menu**: o texto antes da lista. A lista numerada é montada sozinha.
+   - **Setores**: nome, time e, se quiser, os **dias** (botões D S T Q Q S S; todos acesos =
+     todo dia) e o **horário** de atendimento. A ordem define o número.
+   - **Mensagem de opção inválida**: enviada quando o cliente manda algo que não é opção.
+   - **Mensagem de confirmação**: enviada depois da escolha. `{{protocolo}}` vira o número
+     da conversa (ex.: `#0042`) e `{{setor}}` vira o setor escolhido. Vazia = não envia.
+4. **Salve.**
+
+### Recomendações
+
+- **Desligue a "Mensagem de saudação"** da inbox (aba Configurações) e coloque o "olá" na
+  mensagem do menu. Com as duas ligadas, o cliente recebe duas mensagens seguidas.
+- **Fuso horário da inbox**: os horários dos setores usam o fuso configurado na inbox (aba
+  Horário de funcionamento). Confira se está `America/Sao_Paulo`.
+- **Não ligue junto com Captain ou Agent Bot na mesma inbox.** Os dois respondem conversas
+  pendentes e iam brigar com o menu.
+
+## Como fica para o cliente
+
+```
+Cliente: [áudio explicando que o PDV travou]
+
+Bot:     Olá! Para agilizar seu atendimento, escolha o setor digitando o número:
+
+         1 — PDV/PAY (sistema dos frentistas)
+         2 — Gerencial (sistema de gerência do posto)
+         3 — Fiscal ⚠️ indisponível agora (atendimento de seg a sex, das 07:00 às 17:00)
+
+Cliente: 1
+
+Bot:     Seu protocolo de atendimento é #0042. Aguarde, em breve o setor
+         PDV/PAY (sistema dos frentistas) vai te atender.
+```
+
+E para o atendente, a conversa aparece no time PDV com o áudio lá em cima, mais uma
+**nota privada**: "O cliente enviou 1 mídia antes de escolher o setor. Confira acima."
+
+## Regras do fluxo
+
+- **Primeira mensagem**: se já for um número válido, roteia direto. Qualquer outra coisa
+  (áudio, foto, "oi") recebe o menu.
+- **O que conta como escolha**:
+  - o número (`1`, `1.`, `1)`, `opção 1`);
+  - o **nome do setor**, escrito do jeito do cliente: sem acento, maiúscula ou minúscula, só
+    uma parte do nome ou dentro de uma frase curta (até 6 palavras). Com o setor
+    "PDV/PAY (Sistema dos frentistas)", valem `pdv`, `PDV`, `é o pdv`, `quero falar com o
+    setor do pdv`. Ganha o setor com mais palavras em comum. Se empatar (ex.: `sistema`, que
+    aparece em dois setores), o cliente recebe o menu de novo. Frases longas, como o cliente
+    explicando o problema, não contam como escolha.
+- **Rajada de mensagens**: cliente costuma mandar várias mensagens seguidas. Por **1
+  minuto** depois do menu, mensagens que não são número são ignoradas em silêncio, em vez
+  de receber "opção inválida" para cada uma. Depois disso, cada mensagem fora do menu recebe
+  a mensagem de opção inválida com a lista de novo. Um número errado (ex.: `9`) sempre recebe
+  a resposta.
+- **Setor fora do dia ou do horário**: no menu ele aparece com ⚠️ "indisponível agora" e
+  quando atende. Se o cliente escolher mesmo assim, recebe "*Fiscal* não está em atendimento
+  agora (atendimento de seg a sex, das 07:00 às 17:00). Escolha outra opção:" e a lista.
+  Horário com fim antes do início atravessa a meia-noite (ex.: 22:00 às 06:00).
+- **Depois da escolha**: a conversa vira **aberta**, com o time atribuído. Daí em diante o
+  menu não interfere mais, mesmo que o cliente digite "1".
+- **Atendente assumiu antes da escolha**: se alguém abrir a conversa pendente na mão
+  (mudar para aberta), o menu para.
+- **Cliente que volta depois**: as inboxes estão com "travar em uma conversa" desligado,
+  então quando a conversa anterior foi resolvida, a mensagem nova abre outra conversa e o
+  cliente recebe o menu de novo.
+- **Cliente que nunca escolhe**: a conversa fica em **Pendentes**. Dá para ver pelo filtro
+  de status da lista de conversas e atender manualmente.
+- **Time apagado**: se o time de um setor for excluído, a escolha abre a conversa sem time
+  (visível para todos). Ajuste o setor na tela.
+
+## Parte técnica
+
+- Configuração em `inboxes.menu_triage_config` (jsonb), editada na aba **Menu de setores**
+  (`settingsPage/MenuTriagePage.vue`) e salva pelo `PATCH /api/v1/accounts/:id/inboxes/:id`.
+- Lógica em `app/services/whatsapp/menu_triage_service.rb`, chamada no fim do
+  `Whatsapp::IncomingMessageBaseService#process_messages` (vale para todos os provedores
+  WhatsApp). A conversa nasce `pending` em `IncomingMessageServiceHelpers#conversation_params`.
+- Estado por conversa em `additional_attributes['menu_triage']`: `awaiting_choice` (com
+  `prompted_at`) ou `completed` (com o `sector` escolhido).
+- Textos fixos (lista, indisponível, nota) em `config/locales/{en,pt,pt_BR}.yml`, chave
+  `conversations.menu_triage`, no idioma da conta.
+- Histórico: uma versão anterior com setores fixos no código existiu entre os commits
+  `30e932f99` e `efc7a2ea9` (março/2026). Esta substitui aquela, com setores e textos
+  configuráveis pela tela.

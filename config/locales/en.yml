@@ -297,6 +297,17 @@ en:
     attachment: 'Attachment'
     no_content: 'No content'
   conversations:
+    menu_triage:
+      menu: 'Choose the sector by typing its number:'
+      invalid: 'Invalid option. Type the number of one of the sectors:'
+      unavailable: '%{label} is not available right now (%{schedule}). Choose another option:'
+      unavailable_now: 'unavailable now (%{schedule})'
+      hours: 'from %{start} to %{end}'
+      days_range: '%{from} to %{to}'
+      day_names: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+      media_note:
+        one: 'The contact sent 1 media file before choosing the sector. Check it above.'
+        other: 'The contact sent %{count} media files before choosing the sector. Check them above.'
     captain:
       handoff: 'Transferring to another agent for further assistance.'
     messages:

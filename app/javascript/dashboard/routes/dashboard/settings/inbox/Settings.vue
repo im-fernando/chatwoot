@@ -25,6 +25,7 @@ import ConfigurationPage from './settingsPage/ConfigurationPage.vue';
 import VoiceConfigurationPage from './settingsPage/VoiceConfigurationPage.vue';
 import WhatsappCallingPage from './settingsPage/WhatsappCallingPage.vue';
 import CustomerSatisfactionPage from './settingsPage/CustomerSatisfactionPage.vue';
+import MenuTriagePage from './settingsPage/MenuTriagePage.vue';
 import CollaboratorsPage from './settingsPage/CollaboratorsPage.vue';
 import BotConfiguration from './components/BotConfiguration.vue';
 import AccountHealth from './components/AccountHealth.vue';
@@ -54,6 +55,7 @@ export default {
     VoiceConfigurationPage,
     WhatsappCallingPage,
     CustomerSatisfactionPage,
+    MenuTriagePage,
     FacebookReauthorize,
     GreetingsEditor,
     PreChatFormSettings,
@@ -191,6 +193,16 @@ export default {
           name: this.$t('INBOX_MGMT.TABS.CSAT'),
         },
       ];
+
+      if (this.inbox.channel_type === INBOX_TYPES.WHATSAPP) {
+        visibleToAllChannelTabs = [
+          ...visibleToAllChannelTabs,
+          {
+            key: 'menu-triage',
+            name: this.$t('INBOX_MGMT.TABS.MENU_TRIAGE'),
+          },
+        ];
+      }
 
       if (this.isAWebWidgetInbox) {
         visibleToAllChannelTabs = [
@@ -1405,6 +1417,9 @@ export default {
           class="mx-6 max-w-4xl"
         >
           <WhatsappCallingPage :inbox="inbox" />
+        </div>
+        <div v-if="selectedTabKey === 'menu-triage'">
+          <MenuTriagePage :inbox="inbox" />
         </div>
         <div v-if="selectedTabKey === 'csat'">
           <CustomerSatisfactionPage :inbox="inbox" />
