@@ -83,7 +83,7 @@ Bot:     Olá! Para agilizar seu atendimento, escolha o setor digitando o númer
 
          1 — PDV/PAY (sistema dos frentistas)
          2 — Gerencial (sistema de gerência do posto)
-         3 — Fiscal ⚠️ indisponível agora (atendimento seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00)
+         3 — Fiscal (fechado agora)
 
 Cliente: 1
 
@@ -112,10 +112,10 @@ tiver time), com o áudio lá em cima, mais uma
   de receber "opção inválida" para cada uma. Depois disso, cada mensagem fora do menu recebe
   a mensagem de opção inválida com a lista de novo. Um número errado (ex.: `9`) sempre recebe
   a resposta.
-- **Setor fora do horário**: no menu ele aparece com ⚠️ "indisponível agora" e o horário
-  do horário do setor, agrupando dias iguais ("seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00").
-  Se o cliente escolher mesmo assim, recebe "*Fiscal* não está em atendimento agora
-  (atendimento ...). Escolha outra opção:" e a lista.
+- **Setor fora do horário**: no menu ele aparece só com "(fechado agora)", sem o horário,
+  para o menu ficar curto. Se o cliente escolher mesmo assim, recebe quando o setor abre de
+  novo — "*Fiscal* está fechado agora e abre amanhã às 07:00. Escolha outra opção:" (ou
+  "abre hoje às 13:00", "abre na segunda às 07:00") — e a lista.
 - **Regras do horário**:
   - dia desmarcado = fechado o dia inteiro;
   - dia marcado com horários em branco (ou abertura igual ao fechamento) = o dia todo;

@@ -300,12 +300,12 @@ en:
     menu_triage:
       menu: 'Choose the sector by typing its number:'
       invalid: 'Invalid option. Type the number of one of the sectors:'
-      unavailable: '%{label} is not available right now (%{schedule}). Choose another option:'
-      unavailable_now: 'unavailable now (%{schedule})'
-      hours: 'from %{start} to %{end}'
-      all_day: 'all day'
-      days_range: '%{from} to %{to}'
-      day_names: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+      unavailable: '%{label} is closed right now and %{reopening}. Choose another option:'
+      closed_now: '(closed now)'
+      reopens_today: 'opens today at %{time}'
+      reopens_tomorrow: 'opens tomorrow at %{time}'
+      reopens_on: 'opens %{day} at %{time}'
+      day_names: ['on Sunday', 'on Monday', 'on Tuesday', 'on Wednesday', 'on Thursday', 'on Friday', 'on Saturday']
       media_note:
         one: 'The contact sent 1 media file before choosing the sector. Check it above.'
         other: 'The contact sent %{count} media files before choosing the sector. Check them above.'

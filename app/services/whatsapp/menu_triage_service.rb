@@ -12,7 +12,6 @@ class Whatsapp::MenuTriageService
   CHOICE_PATTERN = /\A(?:op[cç][aã]o\s*)?(\d{1,2})[\s.)\-]*\z/i
   NAME_REPLY_MAX_WORDS = 6
   NAME_STOPWORDS = %w[dos das que com para por setor].freeze
-  WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0].freeze # menu and schedule text list Monday first
 
   pattr_initialize [:conversation!, :message!]
 
@@ -44,7 +43,7 @@ class Whatsapp::MenuTriageService
     elsif available?(option)
       route_to(option)
     else
-      send_reply("#{I18n.t('conversations.menu_triage.unavailable', label: option['label'], schedule: schedule_text(option))}\n\n#{options_text}")
+      send_reply("#{I18n.t('conversations.menu_triage.unavailable', label: option['label'], reopening: reopening_text(option))}\n\n#{options_text}")
       mark_awaiting_choice
     end
   end
@@ -128,7 +127,7 @@ class Whatsapp::MenuTriageService
   def options_text
     options.each_with_index.map do |option, index|
       line = "#{index + 1} — #{option['label']}"
-      available?(option) ? line : "#{line} ⚠️ #{I18n.t('conversations.menu_triage.unavailable_now', schedule: schedule_text(option))}"
+      available?(option) ? line : "#{line} #{I18n.t('conversations.menu_triage.closed_now')}"
     end.join("\n")
   end
 
@@ -168,33 +167,29 @@ class Whatsapp::MenuTriageService
     hours['start'].blank? || hours['end'].blank? || hours['start'] == hours['end']
   end
 
-  # "seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00": consecutive days with the same hours are grouped.
-  def schedule_text(option)
-    days_schedule_text(schedule_for(option)['days'] || {})
-  end
+  # The menu only flags closed sectors; when one is picked anyway the contact is told when it opens
+  # next ("abre hoje às 13:00", "abre amanhã às 07:00", "abre segunda às 07:00"), not the whole week.
+  def reopening_text(option)
+    days = schedule_for(option)['days'] || {}
+    now = Time.current.in_time_zone(inbox.timezone)
+    (0..7).each do |offset|
+      weekday = (now.wday + offset) % 7
+      hours = days[weekday.to_s]
+      next if hours.nil?
 
-  def days_schedule_text(days)
-    open_days = WEEK_ORDER.filter_map do |day|
-      hours = days[day.to_s]
-      [day, hours_text(hours)] if hours
+      start = all_day?(hours) ? '00:00' : hours['start']
+      next if offset.zero? && start <= now.strftime('%H:%M')
+
+      return reopening_phrase(offset, weekday, start)
     end
-    groups = open_days.slice_when { |(day_a, text_a), (day_b, text_b)| text_a != text_b || WEEK_ORDER.index(day_b) != WEEK_ORDER.index(day_a) + 1 }
-    groups.map { |group| [days_text(group.map(&:first)), group.first.last].compact.join(' ') }.join('; ')
   end
 
-  def hours_text(hours)
-    return I18n.t('conversations.menu_triage.all_day') if all_day?(hours)
-
-    I18n.t('conversations.menu_triage.hours', start: hours['start'], end: hours['end'])
-  end
-
-  def days_text(days)
-    return if days.size == 7
-
-    names = I18n.t('conversations.menu_triage.day_names')
-    return I18n.t('conversations.menu_triage.days_range', from: names[days.first], to: names[days.last]) if days.size >= 3
-
-    days.map { |day| names[day] }.join(', ')
+  def reopening_phrase(offset, weekday, start)
+    case offset
+    when 0 then I18n.t('conversations.menu_triage.reopens_today', time: start)
+    when 1 then I18n.t('conversations.menu_triage.reopens_tomorrow', time: start)
+    else I18n.t('conversations.menu_triage.reopens_on', day: I18n.t('conversations.menu_triage.day_names')[weekday], time: start)
+    end
   end
 
   def protocol

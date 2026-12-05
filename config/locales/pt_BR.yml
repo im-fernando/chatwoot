@@ -280,12 +280,12 @@ pt_BR:
     menu_triage:
       menu: 'Escolha o setor digitando o número:'
       invalid: 'Opção inválida. Digite o número de um dos setores:'
-      unavailable: '*%{label}* não está em atendimento agora (atendimento %{schedule}). Escolha outra opção:'
-      unavailable_now: 'indisponível agora (atendimento %{schedule})'
-      hours: 'das %{start} às %{end}'
-      all_day: 'o dia todo'
-      days_range: 'de %{from} a %{to}'
-      day_names: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+      unavailable: '*%{label}* está fechado agora e %{reopening}. Escolha outra opção:'
+      closed_now: '(fechado agora)'
+      reopens_today: 'abre hoje às %{time}'
+      reopens_tomorrow: 'abre amanhã às %{time}'
+      reopens_on: 'abre %{day} às %{time}'
+      day_names: ['no domingo', 'na segunda', 'na terça', 'na quarta', 'na quinta', 'na sexta', 'no sábado']
       media_note:
         one: 'O cliente enviou 1 mídia antes de escolher o setor. Confira acima.'
         other: 'O cliente enviou %{count} mídias antes de escolher o setor. Confira acima.'
