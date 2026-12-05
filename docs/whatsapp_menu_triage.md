@@ -33,7 +33,7 @@ As Automações nativas do Chatwoot não dão conta:
 | Saber se o "1" é resposta ao menu ou fala no meio do atendimento | ❌ "1" a qualquer momento troca o time | ✅ guarda em que passo o cliente está |
 | Responder "opção inválida" quando chega áudio, foto ou texto solto | ❌ | ✅ |
 | Cliente que digita o nome do setor em vez do número | ❌ | ✅ |
-| Horário por dia da semana (ex.: seg a sex 7h–0h, sáb 7h–12h) | ❌ | ✅ |
+| Horários com nome (Comercial, Fim de semana) reaproveitados entre setores | ❌ | ✅ |
 | Protocolo para o cliente | ❌ | ✅ |
 
 Um bot externo (Typebot, n8n) resolveria a lógica, mas a conversa ficaria fora do Chatwoot
@@ -50,10 +50,12 @@ problema.
    **Menu de setores**.
 3. **Ligue o menu** e preencha:
    - **Mensagem do menu**: o texto antes da lista. A lista numerada é montada sozinha.
-   - **Setores**: nome (obrigatório), time e etiqueta (opcionais). A ordem define o número.
-     Ligue **Horário de atendimento** para escolher, dia a dia, se o setor abre e de que
-     horas a que horas (ex.: seg a sex 07:00 até 00:00, sáb 07:00 até 12:00, dom fechado).
-     Desligado = 24 horas, todos os dias.
+   - **Horários de atendimento**: cadastre cada horário uma vez, com nome, e marque os dias
+     e horas de cada um. Ex.: "Comercial" = seg a sex 07:00 até 18:00; "Fim de semana" =
+     sáb 07:00 até 12:00. Para mudar o horário comercial de todo mundo, edite só aqui.
+   - **Setores**: nome (obrigatório), time e etiqueta (opcionais), e os **horários** que
+     o setor usa, clicando nos nomes. Pode marcar mais de um (PDV = Comercial + Fim de
+     semana). Nenhum marcado = 24 horas, todos os dias. A ordem define o número.
    - **Mensagem de opção inválida**: enviada quando o cliente manda algo que não é opção.
    - **Mensagem de confirmação**: enviada depois da escolha. `{{protocolo}}` vira o número
      da conversa (ex.: `#0042`) e `{{setor}}` vira o setor escolhido. Vazia = não envia.
@@ -107,10 +109,11 @@ tiver time), com o áudio lá em cima, mais uma
   a mensagem de opção inválida com a lista de novo. Um número errado (ex.: `9`) sempre recebe
   a resposta.
 - **Setor fora do horário**: no menu ele aparece com ⚠️ "indisponível agora" e o horário
-  da semana, agrupando dias iguais ("seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00").
+  de todos os horários marcados no setor, agrupando dias iguais ("seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00").
   Se o cliente escolher mesmo assim, recebe "*Fiscal* não está em atendimento agora
   (atendimento ...). Escolha outra opção:" e a lista.
 - **Regras do horário**:
+  - o setor está aberto se **qualquer** um dos horários marcados nele estiver aberto;
   - dia desmarcado = fechado o dia inteiro;
   - dia marcado com horários em branco (ou abertura igual ao fechamento) = o dia todo;
   - fechamento antes da abertura passa da meia-noite: "07:00 até 00:00" fecha à meia-noite,
@@ -138,10 +141,11 @@ tiver time), com o áudio lá em cima, mais uma
 - Lógica em `app/services/whatsapp/menu_triage_service.rb`, chamada no fim do
   `Whatsapp::IncomingMessageBaseService#process_messages` (vale para todos os provedores
   WhatsApp). A conversa nasce `pending` em `IncomingMessageServiceHelpers#conversation_params`.
-- O setor guarda `label` (nome no menu), `team_id` e `conversation_label` (título da
-  etiqueta), ambos opcionais, e `schedule`: `{ "1": { "start": "07:00", "end": "00:00" },
-  "6": { "start": "07:00", "end": "12:00" } }` (0 = domingo; dia ausente = fechado;
-  `schedule` vazio = 24/7).
+- Horários em `schedules`: `[{ "id": "...", "name": "Comercial", "days": { "1": { "start":
+  "07:00", "end": "18:00" } } }]` (0 = domingo; dia ausente = fechado). Excluir um horário na
+  tela tira ele dos setores.
+- O setor guarda `label` (nome no menu), `team_id`, `conversation_label` (título da
+  etiqueta) e `schedule_ids`, todos opcionais menos o nome.
 - Estado por conversa em `additional_attributes['menu_triage']`: `awaiting_choice` (com
   `prompted_at`) ou `completed` (com o `sector` escolhido).
 - Textos fixos (lista, indisponível, nota) em `config/locales/{en,pt,pt_BR}.yml`, chave

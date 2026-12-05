@@ -10,7 +10,6 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import SelectInput from 'dashboard/components-next/select/Select.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 const props = defineProps({
@@ -30,6 +29,7 @@ const state = reactive({
   menuMessage: '',
   invalidMessage: '',
   confirmationMessage: '',
+  schedules: [],
   options: [],
 });
 
@@ -46,41 +46,38 @@ const labelOptions = computed(() => [
 // Weekday numbers follow Ruby/JS (0 = Sunday); the list starts on Monday.
 const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0];
 const dayLabels = computed(() => [
-  t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.0'),
-  t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.1'),
-  t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.2'),
-  t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.3'),
-  t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.4'),
-  t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.5'),
-  t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.6'),
+  t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DAY_NAMES.0'),
+  t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DAY_NAMES.1'),
+  t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DAY_NAMES.2'),
+  t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DAY_NAMES.3'),
+  t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DAY_NAMES.4'),
+  t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DAY_NAMES.5'),
+  t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DAY_NAMES.6'),
 ]);
 
-// `schedule` is indexed by weekday. Without `hasSchedule` the sector works 24h every day;
-// an open day with blank times works all day.
-const buildSchedule = (saved = null) =>
+// A named schedule keeps its days indexed by weekday while editing; saved days only hold open days.
+const buildDays = (saved = {}) =>
   [0, 1, 2, 3, 4, 5, 6].map(day => ({
-    open: !saved || Boolean(saved[day]),
-    start: saved?.[day]?.start || '',
-    end: saved?.[day]?.end || '',
+    open: Boolean(saved[day]),
+    start: saved[day]?.start || '',
+    end: saved[day]?.end || '',
   }));
+
+const newScheduleId = () =>
+  `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+const emptySchedule = () => ({
+  id: newScheduleId(),
+  name: '',
+  days: buildDays(),
+});
 
 const emptyOption = () => ({
   label: '',
   team_id: '',
   conversation_label: '',
-  hasSchedule: false,
-  schedule: buildSchedule(),
+  schedule_ids: [],
 });
-
-const serializeSchedule = option =>
-  option.hasSchedule
-    ? Object.fromEntries(
-        option.schedule
-          .map((hours, day) => [day, hours])
-          .filter(([, hours]) => hours.open)
-          .map(([day, hours]) => [day, { start: hours.start, end: hours.end }])
-      )
-    : {};
 
 const loadConfig = () => {
   const config = props.inbox.menu_triage_config || {};
@@ -88,16 +85,17 @@ const loadConfig = () => {
   state.menuMessage = config.menu_message || '';
   state.invalidMessage = config.invalid_message || '';
   state.confirmationMessage = config.confirmation_message || '';
-  state.options = (config.options || []).map(option => {
-    const hasSchedule = Object.keys(option.schedule || {}).length > 0;
-    return {
-      label: option.label,
-      team_id: option.team_id || '',
-      conversation_label: option.conversation_label || '',
-      hasSchedule,
-      schedule: buildSchedule(hasSchedule ? option.schedule : null),
-    };
-  });
+  state.schedules = (config.schedules || []).map(schedule => ({
+    id: schedule.id,
+    name: schedule.name,
+    days: buildDays(schedule.days),
+  }));
+  state.options = (config.options || []).map(option => ({
+    label: option.label,
+    team_id: option.team_id || '',
+    conversation_label: option.conversation_label || '',
+    schedule_ids: option.schedule_ids || [],
+  }));
   if (!state.options.length) state.options = [emptyOption()];
 };
 
@@ -108,6 +106,20 @@ onMounted(() => {
 });
 watch(() => props.inbox.id, loadConfig);
 
+const addSchedule = () => state.schedules.push(emptySchedule());
+const removeSchedule = index => {
+  const [removed] = state.schedules.splice(index, 1);
+  state.options.forEach(option => {
+    option.schedule_ids = option.schedule_ids.filter(id => id !== removed.id);
+  });
+};
+
+const toggleSchedule = (option, scheduleId) => {
+  option.schedule_ids = option.schedule_ids.includes(scheduleId)
+    ? option.schedule_ids.filter(id => id !== scheduleId)
+    : [...option.schedule_ids, scheduleId];
+};
+
 // Rows left completely blank are dropped; a row with a team or label needs a sector name.
 const filledOptions = computed(() =>
   state.options.filter(option => option.label.trim())
@@ -115,26 +127,36 @@ const filledOptions = computed(() =>
 const hasUnnamedOptions = computed(() =>
   state.options.some(
     option =>
-      !option.label.trim() && (option.team_id || option.conversation_label)
+      !option.label.trim() &&
+      (option.team_id ||
+        option.conversation_label ||
+        option.schedule_ids.length)
   )
 );
-
-const hasClosedAllWeek = computed(() =>
-  filledOptions.value.some(
-    option => option.hasSchedule && !option.schedule.some(day => day.open)
+const hasInvalidSchedules = computed(() =>
+  state.schedules.some(
+    schedule => !schedule.name.trim() || !schedule.days.some(day => day.open)
   )
 );
 
 const addOption = () => state.options.push(emptyOption());
 const removeOption = index => state.options.splice(index, 1);
 
+const serializeDays = days =>
+  Object.fromEntries(
+    days
+      .map((hours, day) => [day, hours])
+      .filter(([, hours]) => hours.open)
+      .map(([day, hours]) => [day, { start: hours.start, end: hours.end }])
+  );
+
 const save = async () => {
-  if (hasUnnamedOptions.value) {
-    useAlert(t('INBOX_MGMT.MENU_TRIAGE.NAME_REQUIRED'));
+  if (hasInvalidSchedules.value) {
+    useAlert(t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.INVALID'));
     return;
   }
-  if (hasClosedAllWeek.value) {
-    useAlert(t('INBOX_MGMT.MENU_TRIAGE.NO_OPEN_DAY'));
+  if (hasUnnamedOptions.value) {
+    useAlert(t('INBOX_MGMT.MENU_TRIAGE.NAME_REQUIRED'));
     return;
   }
   if (state.enabled && !filledOptions.value.length) {
@@ -152,11 +174,16 @@ const save = async () => {
         menu_message: state.menuMessage,
         invalid_message: state.invalidMessage,
         confirmation_message: state.confirmationMessage,
+        schedules: state.schedules.map(schedule => ({
+          id: schedule.id,
+          name: schedule.name.trim(),
+          days: serializeDays(schedule.days),
+        })),
         options: filledOptions.value.map(option => ({
           label: option.label.trim(),
           team_id: option.team_id ? Number(option.team_id) : null,
           conversation_label: option.conversation_label,
-          schedule: serializeSchedule(option),
+          schedule_ids: option.schedule_ids,
         })),
       },
     });
@@ -193,6 +220,70 @@ const save = async () => {
               class="w-full"
             />
           </WithLabel>
+
+          <div class="flex flex-col gap-3">
+            <span class="text-sm font-medium text-n-slate-12">
+              {{ $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.LABEL') }}
+            </span>
+            <p class="text-xs text-n-slate-11">
+              {{ $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.HELP') }}
+            </p>
+            <div
+              v-for="(schedule, index) in state.schedules"
+              :key="schedule.id"
+              class="flex flex-col gap-3 p-3 rounded-lg outline outline-1 -outline-offset-1 outline-n-weak"
+            >
+              <div class="flex items-end gap-3">
+                <Input
+                  v-model="schedule.name"
+                  class="flex-1"
+                  :label="$t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.NAME')"
+                  :placeholder="
+                    $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.NAME_PLACEHOLDER')
+                  "
+                />
+                <NextButton
+                  icon="i-lucide-trash-2"
+                  ruby
+                  ghost
+                  sm
+                  @click="removeSchedule(index)"
+                />
+              </div>
+              <div
+                v-for="day in WEEK_DAYS"
+                :key="day"
+                class="flex flex-wrap items-center gap-3"
+              >
+                <label
+                  class="flex items-center gap-2 w-32 text-sm text-n-slate-12"
+                >
+                  <Checkbox v-model="schedule.days[day].open" />
+                  {{ dayLabels[day] }}
+                </label>
+                <template v-if="schedule.days[day].open">
+                  <Input v-model="schedule.days[day].start" type="time" />
+                  <span class="text-sm text-n-slate-11">
+                    {{ $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.UNTIL') }}
+                  </span>
+                  <Input v-model="schedule.days[day].end" type="time" />
+                </template>
+                <span v-else class="text-sm text-n-slate-11">
+                  {{ $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.CLOSED') }}
+                </span>
+              </div>
+            </div>
+            <div>
+              <NextButton
+                icon="i-lucide-plus"
+                sm
+                slate
+                faded
+                :label="$t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.ADD')"
+                @click="addSchedule"
+              />
+            </div>
+          </div>
 
           <div class="flex flex-col gap-3">
             <span class="text-sm font-medium text-n-slate-12">
@@ -240,53 +331,33 @@ const save = async () => {
                 :disabled="state.options.length === 1"
                 @click="removeOption(index)"
               />
-              <div class="flex flex-col w-full gap-3 pl-9">
-                <label class="flex items-center gap-2 text-sm text-n-slate-12">
-                  <Switch v-model="option.hasSchedule" />
-                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.SCHEDULE') }}
-                </label>
-                <p v-if="!option.hasSchedule" class="text-xs text-n-slate-11">
+              <div class="flex flex-wrap items-center w-full gap-2 pl-9">
+                <span class="text-sm text-n-slate-12">
+                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.SCHEDULES') }}
+                </span>
+                <button
+                  v-for="schedule in state.schedules"
+                  :key="schedule.id"
+                  type="button"
+                  class="px-2 py-1 rounded-lg text-xs font-medium outline outline-1 -outline-offset-1"
+                  :class="
+                    option.schedule_ids.includes(schedule.id)
+                      ? 'bg-n-blue-9 text-white outline-n-blue-9'
+                      : 'bg-n-surface-1 text-n-slate-11 outline-n-weak'
+                  "
+                  @click="toggleSchedule(option, schedule.id)"
+                >
+                  {{
+                    schedule.name ||
+                    $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.UNNAMED')
+                  }}
+                </button>
+                <span
+                  v-if="!option.schedule_ids.length"
+                  class="text-xs text-n-slate-11"
+                >
                   {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.ALWAYS_OPEN') }}
-                </p>
-                <div v-else class="grid gap-2">
-                  <div
-                    v-for="day in WEEK_DAYS"
-                    :key="day"
-                    class="flex flex-wrap items-center gap-3"
-                  >
-                    <label
-                      class="flex items-center gap-2 w-32 text-sm text-n-slate-12"
-                    >
-                      <Checkbox v-model="option.schedule[day].open" />
-                      {{ dayLabels[day] }}
-                    </label>
-                    <template v-if="option.schedule[day].open">
-                      <Input
-                        v-model="option.schedule[day].start"
-                        type="time"
-                        :placeholder="
-                          $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.START_TIME')
-                        "
-                      />
-                      <span class="text-sm text-n-slate-11">
-                        {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.UNTIL') }}
-                      </span>
-                      <Input
-                        v-model="option.schedule[day].end"
-                        type="time"
-                        :placeholder="
-                          $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.END_TIME')
-                        "
-                      />
-                    </template>
-                    <span v-else class="text-sm text-n-slate-11">
-                      {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.CLOSED') }}
-                    </span>
-                  </div>
-                  <p class="text-xs text-n-slate-11">
-                    {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.SCHEDULE_HELP') }}
-                  </p>
-                </div>
+                </span>
               </div>
             </div>
             <div>

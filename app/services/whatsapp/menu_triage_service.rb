@@ -1,9 +1,9 @@
 # Sector menu for WhatsApp inboxes: new conversations start as pending, the contact picks a
 # sector by number or name and the conversation opens with that sector's team and/or label. Configured per inbox in `menu_triage_config`:
 #   { 'enabled' => true, 'menu_message' => '...', 'invalid_message' => '...', 'confirmation_message' => '...',
-#     'options' => [{ 'label' => 'PDV', 'team_id' => 1, 'conversation_label' => 'pdv',
-#                     'schedule' => { '1' => { 'start' => '07:00', 'end' => '00:00' }, '6' => { 'start' => '07:00', 'end' => '12:00' } } }] }
-# `team_id` and `conversation_label` are optional: a sector may only tag the conversation, only route it, or both.
+#     'schedules' => [{ 'id' => 'abc', 'name' => 'Comercial', 'days' => { '1' => { 'start' => '07:00', 'end' => '18:00' } } }],
+#     'options' => [{ 'label' => 'PDV', 'team_id' => 1, 'conversation_label' => 'pdv', 'schedule_ids' => ['abc'] }] }
+# `team_id`, `conversation_label` and `schedule_ids` are optional: a sector may only tag the conversation, only route it, or both.
 class Whatsapp::MenuTriageService
   STATE_KEY = 'menu_triage'.freeze
   # Customers often send several messages in a row (audio + "oi" + ...). Within this window after
@@ -130,16 +130,25 @@ class Whatsapp::MenuTriageService
     end.join("\n")
   end
 
-  # `schedule` maps weekday ("0" = Sunday) to { 'start', 'end' } in "HH:MM" (inbox timezone); days missing
-  # from it are closed and an empty schedule means 24/7. Blank or equal times mean the whole day, and an
-  # end before the start runs past midnight into the next day (e.g. 07:00 to 00:00, 22:00 to 06:00).
+  # A sector is open when any of its named schedules (`schedule_ids`) is; no schedule means 24/7.
+  # Each schedule's `days` maps weekday ("0" = Sunday) to { 'start', 'end' } in "HH:MM" (inbox timezone);
+  # missing days are closed. Blank or equal times mean the whole day, and an end before the start runs
+  # past midnight into the next day (e.g. 07:00 to 00:00, 22:00 to 06:00).
   def available?(option)
-    schedule = option['schedule']
-    return true if schedule.blank?
+    schedules = schedules_for(option)
+    return true if schedules.empty?
 
     now = Time.current.in_time_zone(inbox.timezone)
     time = now.strftime('%H:%M')
-    open_today?(schedule[now.wday.to_s], time) || open_since_yesterday?(schedule[((now.wday - 1) % 7).to_s], time)
+    schedules.any? do |schedule|
+      days = schedule['days'] || {}
+      open_today?(days[now.wday.to_s], time) || open_since_yesterday?(days[((now.wday - 1) % 7).to_s], time)
+    end
+  end
+
+  def schedules_for(option)
+    ids = Array(option['schedule_ids'])
+    Array(config['schedules']).select { |schedule| ids.include?(schedule['id']) }
   end
 
   def open_today?(hours, time)
@@ -162,8 +171,12 @@ class Whatsapp::MenuTriageService
 
   # "seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00": consecutive days with the same hours are grouped.
   def schedule_text(option)
+    schedules_for(option).map { |schedule| days_schedule_text(schedule['days'] || {}) }.join('; ')
+  end
+
+  def days_schedule_text(days)
     open_days = WEEK_ORDER.filter_map do |day|
-      hours = option['schedule'][day.to_s]
+      hours = days[day.to_s]
       [day, hours_text(hours)] if hours
     end
     groups = open_days.slice_when { |(day_a, text_a), (day_b, text_b)| text_a != text_b || WEEK_ORDER.index(day_b) != WEEK_ORDER.index(day_a) + 1 }

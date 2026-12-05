@@ -1392,30 +1392,16 @@
       },
       "OPTIONS": {
         "LABEL": "Sectors",
-        "HELP": "The order defines the number the contact types. Team and label are optional: the team routes the conversation, the label marks the sector so you can filter it. Outside the opening hours the sector shows as unavailable in the menu and the contact is told when it works.",
+        "HELP": "The order defines the number the contact types. Team and label are optional: the team routes the conversation, the label marks the sector so you can filter it. Outside its opening hours the sector shows as unavailable in the menu and the contact is told when it works.",
         "SECTOR": "Sector name",
         "SECTOR_PLACEHOLDER": "PDV/PAY (attendants system)",
         "TEAM": "Team",
-        "START_TIME": "Opens at",
-        "END_TIME": "Closes at",
         "ADD": "Add sector",
-        "DAY_NAMES": {
-          "0": "Sunday",
-          "1": "Monday",
-          "2": "Tuesday",
-          "3": "Wednesday",
-          "4": "Thursday",
-          "5": "Friday",
-          "6": "Saturday"
-        },
         "NO_TEAM": "None (any agent)",
         "NO_LABEL": "None",
         "CONVERSATION_LABEL": "Label",
-        "SCHEDULE": "Opening hours",
-        "ALWAYS_OPEN": "Works 24 hours, every day.",
-        "UNTIL": "to",
-        "CLOSED": "Closed",
-        "SCHEDULE_HELP": "Leave the times blank for the whole day. A closing time before the opening time ends after midnight (e.g. 07:00 to 00:00)."
+        "ALWAYS_OPEN": "none selected: works 24 hours, every day",
+        "SCHEDULES": "Opening hours:"
       },
       "INVALID_MESSAGE": {
         "LABEL": "Invalid option message",
@@ -1432,7 +1418,26 @@
       "SAVE_SUCCESS": "Sector menu saved",
       "SAVE_ERROR": "Could not save the sector menu",
       "NAME_REQUIRED": "Fill in the sector name of every sector with a team or label.",
-      "NO_OPEN_DAY": "A sector with opening hours needs at least one open day."
+      "SCHEDULES": {
+        "LABEL": "Opening hours",
+        "HELP": "Create each schedule once (e.g. Business hours, Weekend) and pick it in the sectors below. Leave a day's times blank for the whole day. A closing time before the opening time ends after midnight (e.g. 07:00 to 00:00).",
+        "NAME": "Schedule name",
+        "NAME_PLACEHOLDER": "Business hours",
+        "UNTIL": "to",
+        "CLOSED": "Closed",
+        "ADD": "Add schedule",
+        "UNNAMED": "Unnamed",
+        "INVALID": "Every schedule needs a name and at least one open day.",
+        "DAY_NAMES": {
+          "0": "Sunday",
+          "1": "Monday",
+          "2": "Tuesday",
+          "3": "Wednesday",
+          "4": "Thursday",
+          "5": "Friday",
+          "6": "Saturday"
+        }
+      }
     }
   }
 }

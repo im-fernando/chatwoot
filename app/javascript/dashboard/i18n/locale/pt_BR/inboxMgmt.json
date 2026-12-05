@@ -1322,30 +1322,16 @@
       },
       "OPTIONS": {
         "LABEL": "Setores",
-        "HELP": "A ordem define o número que o cliente digita. Time e etiqueta são opcionais: o time encaminha a conversa, a etiqueta marca o setor para você filtrar depois. Fora do horário de atendimento o setor aparece como indisponível no menu, e se o cliente escolher mesmo assim, recebe o horário.",
+        "HELP": "A ordem define o número que o cliente digita. Time e etiqueta são opcionais: o time encaminha a conversa, a etiqueta marca o setor para você filtrar depois. Fora dos horários marcados o setor aparece como indisponível no menu, e se o cliente escolher mesmo assim, recebe o horário.",
         "SECTOR": "Nome do setor",
         "SECTOR_PLACEHOLDER": "PDV/PAY (sistema dos frentistas)",
         "TEAM": "Time",
-        "START_TIME": "Abre às",
-        "END_TIME": "Fecha às",
         "ADD": "Adicionar setor",
-        "DAY_NAMES": {
-          "0": "Domingo",
-          "1": "Segunda",
-          "2": "Terça",
-          "3": "Quarta",
-          "4": "Quinta",
-          "5": "Sexta",
-          "6": "Sábado"
-        },
         "NO_TEAM": "Nenhum (qualquer atendente)",
         "NO_LABEL": "Nenhuma",
         "CONVERSATION_LABEL": "Etiqueta",
-        "SCHEDULE": "Horário de atendimento",
-        "ALWAYS_OPEN": "Atende 24 horas, todos os dias.",
-        "UNTIL": "até",
-        "CLOSED": "Fechado",
-        "SCHEDULE_HELP": "Deixe os horários em branco para o dia todo. Fechamento antes da abertura termina depois da meia-noite (ex.: 07:00 até 00:00)."
+        "ALWAYS_OPEN": "nenhum marcado: atende 24 horas, todos os dias",
+        "SCHEDULES": "Horários:"
       },
       "INVALID_MESSAGE": {
         "LABEL": "Mensagem de opção inválida",
@@ -1362,7 +1348,26 @@
       "SAVE_SUCCESS": "Menu de setores salvo",
       "SAVE_ERROR": "Não foi possível salvar o menu de setores",
       "NAME_REQUIRED": "Preencha o nome de todo setor que tem time ou etiqueta.",
-      "NO_OPEN_DAY": "Setor com horário de atendimento precisa de pelo menos um dia aberto."
+      "SCHEDULES": {
+        "LABEL": "Horários de atendimento",
+        "HELP": "Cadastre cada horário uma vez (ex.: Comercial, Fim de semana) e escolha nos setores abaixo. Deixe os horários de um dia em branco para o dia todo. Fechamento antes da abertura termina depois da meia-noite (ex.: 07:00 até 00:00).",
+        "NAME": "Nome do horário",
+        "NAME_PLACEHOLDER": "Comercial",
+        "UNTIL": "até",
+        "CLOSED": "Fechado",
+        "ADD": "Adicionar horário",
+        "UNNAMED": "Sem nome",
+        "INVALID": "Todo horário precisa de nome e de pelo menos um dia aberto.",
+        "DAY_NAMES": {
+          "0": "Domingo",
+          "1": "Segunda",
+          "2": "Terça",
+          "3": "Quarta",
+          "4": "Quinta",
+          "5": "Sexta",
+          "6": "Sábado"
+        }
+      }
     }
   }
 }
