@@ -50,9 +50,12 @@ problema.
    **Menu de setores**.
 3. **Ligue o menu** e preencha:
    - **Mensagem do menu**: o texto antes da lista. A lista numerada é montada sozinha.
-   - **Horários de atendimento**: cadastre cada horário uma vez, com nome, e marque os dias
-     e horas de cada um. Ex.: "Comercial" = seg a sex 07:00 até 18:00; "Fim de semana" =
-     sáb 07:00 até 12:00. Para mudar o horário comercial de todo mundo, edite só aqui.
+   - **Horários de atendimento**: cadastre cada horário uma vez, com nome. Dentro dele,
+     marque os dias (botões Seg…Dom, ou os atalhos **Todos** / **Seg–Sex**) e digite o
+     horário **uma vez só** para todos eles. Se algum dia tiver horário diferente, use
+     **"Outro horário em outros dias"** e marque só esse dia. Ex.: "Comercial" = Seg–Sex
+     07:00 até 18:00 + Sáb 07:00 até 12:00. Clique em **Concluir** (ou salve) e o horário
+     fica recolhido numa linha de resumo; o lápis abre de novo para editar.
    - **Setores**: nome (obrigatório), time e etiqueta (opcionais), e os **horários** que
      o setor usa, clicando nos nomes. Pode marcar mais de um (PDV = Comercial + Fim de
      semana). Nenhum marcado = 24 horas, todos os dias. A ordem define o número.

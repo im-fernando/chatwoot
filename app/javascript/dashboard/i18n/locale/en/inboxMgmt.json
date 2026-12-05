@@ -1420,23 +1420,29 @@
       "NAME_REQUIRED": "Fill in the sector name of every sector with a team or label.",
       "SCHEDULES": {
         "LABEL": "Opening hours",
-        "HELP": "Create each schedule once (e.g. Business hours, Weekend) and pick it in the sectors below. Leave a day's times blank for the whole day. A closing time before the opening time ends after midnight (e.g. 07:00 to 00:00).",
+        "HELP": "Create each schedule once (e.g. Business hours, Weekend) and pick it in the sectors below.",
         "NAME": "Schedule name",
         "NAME_PLACEHOLDER": "Business hours",
         "UNTIL": "to",
-        "CLOSED": "Closed",
         "ADD": "Add schedule",
         "UNNAMED": "Unnamed",
         "INVALID": "Every schedule needs a name and at least one open day.",
         "DAY_NAMES": {
-          "0": "Sunday",
-          "1": "Monday",
-          "2": "Tuesday",
-          "3": "Wednesday",
-          "4": "Thursday",
-          "5": "Friday",
-          "6": "Saturday"
-        }
+          "0": "Sun",
+          "1": "Mon",
+          "2": "Tue",
+          "3": "Wed",
+          "4": "Thu",
+          "5": "Fri",
+          "6": "Sat"
+        },
+        "EVERY_DAY": "Every day",
+        "ALL_DAY": "all day",
+        "ALL_DAYS": "All",
+        "WEEKDAYS": "Mon–Fri",
+        "ADD_RANGE": "Different hours on other days",
+        "DONE": "Done",
+        "RANGE_HELP": "Pick the days and type the hours once. Blank hours = all day. A closing time before the opening time ends after midnight (07:00 to 00:00)."
       }
     }
   }

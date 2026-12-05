@@ -1350,23 +1350,29 @@
       "NAME_REQUIRED": "Preencha o nome de todo setor que tem time ou etiqueta.",
       "SCHEDULES": {
         "LABEL": "Horários de atendimento",
-        "HELP": "Cadastre cada horário uma vez (ex.: Comercial, Fim de semana) e escolha nos setores abaixo. Deixe os horários de um dia em branco para o dia todo. Fechamento antes da abertura termina depois da meia-noite (ex.: 07:00 até 00:00).",
+        "HELP": "Cadastre cada horário uma vez (ex.: Comercial, Fim de semana) e escolha nos setores abaixo.",
         "NAME": "Nome do horário",
         "NAME_PLACEHOLDER": "Comercial",
         "UNTIL": "até",
-        "CLOSED": "Fechado",
         "ADD": "Adicionar horário",
         "UNNAMED": "Sem nome",
         "INVALID": "Todo horário precisa de nome e de pelo menos um dia aberto.",
         "DAY_NAMES": {
-          "0": "Domingo",
-          "1": "Segunda",
-          "2": "Terça",
-          "3": "Quarta",
-          "4": "Quinta",
-          "5": "Sexta",
-          "6": "Sábado"
-        }
+          "0": "Dom",
+          "1": "Seg",
+          "2": "Ter",
+          "3": "Qua",
+          "4": "Qui",
+          "5": "Sex",
+          "6": "Sáb"
+        },
+        "EVERY_DAY": "Todos os dias",
+        "ALL_DAY": "o dia todo",
+        "ALL_DAYS": "Todos",
+        "WEEKDAYS": "Seg–Sex",
+        "ADD_RANGE": "Outro horário em outros dias",
+        "DONE": "Concluir",
+        "RANGE_HELP": "Marque os dias e digite o horário uma vez só. Horário em branco = o dia todo. Fechamento antes da abertura termina depois da meia-noite (07:00 até 00:00)."
       }
     }
   }

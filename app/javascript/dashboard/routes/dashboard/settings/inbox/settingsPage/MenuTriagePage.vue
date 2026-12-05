@@ -10,7 +10,6 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import SelectInput from 'dashboard/components-next/select/Select.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 const props = defineProps({
   inbox: { type: Object, required: true },
@@ -55,13 +54,29 @@ const dayLabels = computed(() => [
   t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DAY_NAMES.6'),
 ]);
 
-// A named schedule keeps its days indexed by weekday while editing; saved days only hold open days.
-const buildDays = (saved = {}) =>
-  [0, 1, 2, 3, 4, 5, 6].map(day => ({
-    open: Boolean(saved[day]),
-    start: saved[day]?.start || '',
-    end: saved[day]?.end || '',
-  }));
+const ALL_DAYS = [...WEEK_DAYS];
+const WEEKDAYS = [1, 2, 3, 4, 5];
+
+// While editing, a schedule is a list of ranges: days sharing the same hours (e.g. Mon–Fri
+// 07:00–18:00, Sat 07:00–12:00). The backend stores one entry per open weekday, so ranges are
+// rebuilt on load by grouping days with identical hours.
+const rangesFromDays = (days = {}) => {
+  const ranges = [];
+  WEEK_DAYS.filter(day => days[day]).forEach(day => {
+    const { start = '', end = '' } = days[day];
+    const range = ranges.find(r => r.start === start && r.end === end);
+    if (range) range.days.push(day);
+    else ranges.push({ days: [day], start, end });
+  });
+  return ranges.length ? ranges : [{ days: [...ALL_DAYS], start: '', end: '' }];
+};
+
+const daysFromRanges = ranges =>
+  Object.fromEntries(
+    ranges.flatMap(range =>
+      range.days.map(day => [day, { start: range.start, end: range.end }])
+    )
+  );
 
 const newScheduleId = () =>
   `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -69,8 +84,70 @@ const newScheduleId = () =>
 const emptySchedule = () => ({
   id: newScheduleId(),
   name: '',
-  days: buildDays(),
+  ranges: [{ days: [...ALL_DAYS], start: '', end: '' }],
 });
+
+const expandedSchedules = ref(new Set());
+const isExpanded = schedule => expandedSchedules.value.has(schedule.id);
+const toggleExpanded = schedule => {
+  const next = new Set(expandedSchedules.value);
+  if (next.has(schedule.id)) next.delete(schedule.id);
+  else next.add(schedule.id);
+  expandedSchedules.value = next;
+};
+
+const sortDays = days =>
+  [...days].sort((a, b) => WEEK_DAYS.indexOf(a) - WEEK_DAYS.indexOf(b));
+
+const daysSummary = days => {
+  const sorted = sortDays(days);
+  if (sorted.length === 7)
+    return t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.EVERY_DAY');
+  const positions = sorted.map(day => WEEK_DAYS.indexOf(day));
+  const contiguous = positions.every(
+    (pos, i) => !i || pos === positions[i - 1] + 1
+  );
+  if (contiguous && sorted.length >= 3) {
+    return `${dayLabels.value[sorted[0]]}–${dayLabels.value[sorted.at(-1)]}`;
+  }
+  return sorted.map(day => dayLabels.value[day]).join(', ');
+};
+
+const hoursSummary = range =>
+  !range.start || !range.end || range.start === range.end
+    ? t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.ALL_DAY')
+    : `${range.start}–${range.end}`;
+
+const scheduleSummary = schedule =>
+  schedule.ranges
+    .filter(range => range.days.length)
+    .map(range => `${daysSummary(range.days)} ${hoursSummary(range)}`)
+    .join(' · ');
+
+// A weekday belongs to a single range, so chips taken by another range are disabled.
+const dayTakenElsewhere = (schedule, range, day) =>
+  schedule.ranges.some(other => other !== range && other.days.includes(day));
+
+const toggleRangeDay = (range, day) => {
+  range.days = range.days.includes(day)
+    ? range.days.filter(d => d !== day)
+    : sortDays([...range.days, day]);
+};
+
+const setRangeDays = (schedule, range, days) => {
+  range.days = days.filter(day => !dayTakenElsewhere(schedule, range, day));
+};
+
+const addRange = schedule => {
+  const used = schedule.ranges.flatMap(range => range.days);
+  schedule.ranges.push({
+    days: ALL_DAYS.filter(day => !used.includes(day)),
+    start: '',
+    end: '',
+  });
+};
+
+const removeRange = (schedule, index) => schedule.ranges.splice(index, 1);
 
 const emptyOption = () => ({
   label: '',
@@ -88,8 +165,9 @@ const loadConfig = () => {
   state.schedules = (config.schedules || []).map(schedule => ({
     id: schedule.id,
     name: schedule.name,
-    days: buildDays(schedule.days),
+    ranges: rangesFromDays(schedule.days),
   }));
+  expandedSchedules.value = new Set();
   state.options = (config.options || []).map(option => ({
     label: option.label,
     team_id: option.team_id || '',
@@ -106,7 +184,11 @@ onMounted(() => {
 });
 watch(() => props.inbox.id, loadConfig);
 
-const addSchedule = () => state.schedules.push(emptySchedule());
+const addSchedule = () => {
+  const schedule = emptySchedule();
+  state.schedules.push(schedule);
+  toggleExpanded(schedule);
+};
 const removeSchedule = index => {
   const [removed] = state.schedules.splice(index, 1);
   state.options.forEach(option => {
@@ -135,20 +217,13 @@ const hasUnnamedOptions = computed(() =>
 );
 const hasInvalidSchedules = computed(() =>
   state.schedules.some(
-    schedule => !schedule.name.trim() || !schedule.days.some(day => day.open)
+    schedule =>
+      !schedule.name.trim() || !schedule.ranges.some(range => range.days.length)
   )
 );
 
 const addOption = () => state.options.push(emptyOption());
 const removeOption = index => state.options.splice(index, 1);
-
-const serializeDays = days =>
-  Object.fromEntries(
-    days
-      .map((hours, day) => [day, hours])
-      .filter(([, hours]) => hours.open)
-      .map(([day, hours]) => [day, { start: hours.start, end: hours.end }])
-  );
 
 const save = async () => {
   if (hasInvalidSchedules.value) {
@@ -177,7 +252,7 @@ const save = async () => {
         schedules: state.schedules.map(schedule => ({
           id: schedule.id,
           name: schedule.name.trim(),
-          days: serializeDays(schedule.days),
+          days: daysFromRanges(schedule.ranges),
         })),
         options: filledOptions.value.map(option => ({
           label: option.label.trim(),
@@ -187,6 +262,7 @@ const save = async () => {
         })),
       },
     });
+    expandedSchedules.value = new Set();
     useAlert(t('INBOX_MGMT.MENU_TRIAGE.SAVE_SUCCESS'));
   } catch {
     useAlert(t('INBOX_MGMT.MENU_TRIAGE.SAVE_ERROR'));
@@ -233,14 +309,24 @@ const save = async () => {
               :key="schedule.id"
               class="flex flex-col gap-3 p-3 rounded-lg outline outline-1 -outline-offset-1 outline-n-weak"
             >
-              <div class="flex items-end gap-3">
-                <Input
-                  v-model="schedule.name"
-                  class="flex-1"
-                  :label="$t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.NAME')"
-                  :placeholder="
-                    $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.NAME_PLACEHOLDER')
-                  "
+              <div v-if="!isExpanded(schedule)" class="flex items-center gap-3">
+                <div class="flex flex-col flex-1 min-w-0">
+                  <span class="text-sm font-medium text-n-slate-12">
+                    {{
+                      schedule.name ||
+                      $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.UNNAMED')
+                    }}
+                  </span>
+                  <span class="text-xs text-n-slate-11 truncate">
+                    {{ scheduleSummary(schedule) }}
+                  </span>
+                </div>
+                <NextButton
+                  icon="i-lucide-pencil"
+                  slate
+                  ghost
+                  sm
+                  @click="toggleExpanded(schedule)"
                 />
                 <NextButton
                   icon="i-lucide-trash-2"
@@ -250,28 +336,93 @@ const save = async () => {
                   @click="removeSchedule(index)"
                 />
               </div>
-              <div
-                v-for="day in WEEK_DAYS"
-                :key="day"
-                class="flex flex-wrap items-center gap-3"
-              >
-                <label
-                  class="flex items-center gap-2 w-32 text-sm text-n-slate-12"
+              <template v-else>
+                <Input
+                  v-model="schedule.name"
+                  :label="$t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.NAME')"
+                  :placeholder="
+                    $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.NAME_PLACEHOLDER')
+                  "
+                />
+                <div
+                  v-for="(range, rangeIndex) in schedule.ranges"
+                  :key="rangeIndex"
+                  class="flex flex-wrap items-center gap-3 p-2 rounded-lg bg-n-slate-2"
                 >
-                  <Checkbox v-model="schedule.days[day].open" />
-                  {{ dayLabels[day] }}
-                </label>
-                <template v-if="schedule.days[day].open">
-                  <Input v-model="schedule.days[day].start" type="time" />
-                  <span class="text-sm text-n-slate-11">
-                    {{ $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.UNTIL') }}
-                  </span>
-                  <Input v-model="schedule.days[day].end" type="time" />
-                </template>
-                <span v-else class="text-sm text-n-slate-11">
-                  {{ $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.CLOSED') }}
-                </span>
-              </div>
+                  <div class="flex flex-wrap items-center gap-1">
+                    <button
+                      v-for="day in WEEK_DAYS"
+                      :key="day"
+                      type="button"
+                      :disabled="dayTakenElsewhere(schedule, range, day)"
+                      class="w-11 py-1 rounded-lg text-xs font-medium outline outline-1 -outline-offset-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                      :class="
+                        range.days.includes(day)
+                          ? 'bg-n-blue-9 text-white outline-n-blue-9'
+                          : 'bg-n-surface-1 text-n-slate-11 outline-n-weak'
+                      "
+                      @click="toggleRangeDay(range, day)"
+                    >
+                      {{ dayLabels[day] }}
+                    </button>
+                    <NextButton
+                      :label="$t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.ALL_DAYS')"
+                      xs
+                      slate
+                      link
+                      @click="setRangeDays(schedule, range, ALL_DAYS)"
+                    />
+                    <NextButton
+                      :label="$t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.WEEKDAYS')"
+                      xs
+                      slate
+                      link
+                      @click="setRangeDays(schedule, range, WEEKDAYS)"
+                    />
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <Input v-model="range.start" type="time" />
+                    <span class="text-sm text-n-slate-11">
+                      {{ $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.UNTIL') }}
+                    </span>
+                    <Input v-model="range.end" type="time" />
+                    <NextButton
+                      icon="i-lucide-x"
+                      slate
+                      ghost
+                      xs
+                      :disabled="schedule.ranges.length === 1"
+                      @click="removeRange(schedule, rangeIndex)"
+                    />
+                  </div>
+                </div>
+                <p class="text-xs text-n-slate-11">
+                  {{ $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.RANGE_HELP') }}
+                </p>
+                <div class="flex items-center gap-2">
+                  <NextButton
+                    icon="i-lucide-plus"
+                    :label="$t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.ADD_RANGE')"
+                    xs
+                    slate
+                    faded
+                    @click="addRange(schedule)"
+                  />
+                  <div class="flex-1" />
+                  <NextButton
+                    icon="i-lucide-trash-2"
+                    ruby
+                    ghost
+                    xs
+                    @click="removeSchedule(index)"
+                  />
+                  <NextButton
+                    :label="$t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.DONE')"
+                    xs
+                    @click="toggleExpanded(schedule)"
+                  />
+                </div>
+              </template>
             </div>
             <div>
               <NextButton
