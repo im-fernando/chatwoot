@@ -279,6 +279,7 @@ pt:
       unavailable: '*%{label}* não está em atendimento agora (atendimento %{schedule}). Escolha outra opção:'
       unavailable_now: 'indisponível agora (atendimento %{schedule})'
       hours: 'das %{start} às %{end}'
+      all_day: 'o dia todo'
       days_range: 'de %{from} a %{to}'
       day_names: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
       media_note:

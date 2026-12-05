@@ -303,6 +303,7 @@ en:
       unavailable: '%{label} is not available right now (%{schedule}). Choose another option:'
       unavailable_now: 'unavailable now (%{schedule})'
       hours: 'from %{start} to %{end}'
+      all_day: 'all day'
       days_range: '%{from} to %{to}'
       day_names: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
       media_note:

@@ -279,7 +279,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
                      { survey_rules: [:operator, { values: [] }],
                        template: [:name, :template_id, :friendly_name, :content_sid, :approval_sid, :created_at, :language, :status] }] },
      { menu_triage_config: [:enabled, :menu_message, :invalid_message, :confirmation_message,
-                            { options: [:label, :team_id, :conversation_label, :start_time, :end_time, { days: [] }] }] }]
+                            { options: [:label, :team_id, :conversation_label, { schedule: [:start, :end] }] }] }]
   end
 
   def permitted_params(channel_attributes = [])

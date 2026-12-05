@@ -10,6 +10,8 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import SelectInput from 'dashboard/components-next/select/Select.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 
 const props = defineProps({
   inbox: { type: Object, required: true },
@@ -41,7 +43,8 @@ const labelOptions = computed(() => [
   ...labels.value.map(label => ({ label: label.title, value: label.title })),
 ]);
 
-const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6];
+// Weekday numbers follow Ruby/JS (0 = Sunday); the list starts on Monday.
+const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0];
 const dayLabels = computed(() => [
   t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.0'),
   t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.1'),
@@ -52,25 +55,32 @@ const dayLabels = computed(() => [
   t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAY_NAMES.6'),
 ]);
 
-// An empty `days` list means the sector works every day.
+// `schedule` is indexed by weekday. Without `hasSchedule` the sector works 24h every day;
+// an open day with blank times works all day.
+const buildSchedule = (saved = null) =>
+  [0, 1, 2, 3, 4, 5, 6].map(day => ({
+    open: !saved || Boolean(saved[day]),
+    start: saved?.[day]?.start || '',
+    end: saved?.[day]?.end || '',
+  }));
+
 const emptyOption = () => ({
   label: '',
   team_id: '',
   conversation_label: '',
-  days: [],
-  start_time: '',
-  end_time: '',
+  hasSchedule: false,
+  schedule: buildSchedule(),
 });
 
-const isDayOn = (option, day) =>
-  !option.days.length || option.days.includes(day);
-
-const toggleDay = (option, day) => {
-  const days = option.days.length ? option.days : [...WEEK_DAYS];
-  option.days = days.includes(day)
-    ? days.filter(d => d !== day)
-    : [...days, day].sort();
-};
+const serializeSchedule = option =>
+  option.hasSchedule
+    ? Object.fromEntries(
+        option.schedule
+          .map((hours, day) => [day, hours])
+          .filter(([, hours]) => hours.open)
+          .map(([day, hours]) => [day, { start: hours.start, end: hours.end }])
+      )
+    : {};
 
 const loadConfig = () => {
   const config = props.inbox.menu_triage_config || {};
@@ -78,13 +88,16 @@ const loadConfig = () => {
   state.menuMessage = config.menu_message || '';
   state.invalidMessage = config.invalid_message || '';
   state.confirmationMessage = config.confirmation_message || '';
-  state.options = (config.options || []).map(option => ({
-    ...emptyOption(),
-    ...option,
-    team_id: option.team_id || '',
-    conversation_label: option.conversation_label || '',
-    days: option.days || [],
-  }));
+  state.options = (config.options || []).map(option => {
+    const hasSchedule = Object.keys(option.schedule || {}).length > 0;
+    return {
+      label: option.label,
+      team_id: option.team_id || '',
+      conversation_label: option.conversation_label || '',
+      hasSchedule,
+      schedule: buildSchedule(hasSchedule ? option.schedule : null),
+    };
+  });
   if (!state.options.length) state.options = [emptyOption()];
 };
 
@@ -106,12 +119,22 @@ const hasUnnamedOptions = computed(() =>
   )
 );
 
+const hasClosedAllWeek = computed(() =>
+  filledOptions.value.some(
+    option => option.hasSchedule && !option.schedule.some(day => day.open)
+  )
+);
+
 const addOption = () => state.options.push(emptyOption());
 const removeOption = index => state.options.splice(index, 1);
 
 const save = async () => {
   if (hasUnnamedOptions.value) {
     useAlert(t('INBOX_MGMT.MENU_TRIAGE.NAME_REQUIRED'));
+    return;
+  }
+  if (hasClosedAllWeek.value) {
+    useAlert(t('INBOX_MGMT.MENU_TRIAGE.NO_OPEN_DAY'));
     return;
   }
   if (state.enabled && !filledOptions.value.length) {
@@ -133,9 +156,7 @@ const save = async () => {
           label: option.label.trim(),
           team_id: option.team_id ? Number(option.team_id) : null,
           conversation_label: option.conversation_label,
-          days: option.days.length === WEEK_DAYS.length ? [] : option.days,
-          start_time: option.start_time,
-          end_time: option.end_time,
+          schedule: serializeSchedule(option),
         })),
       },
     });
@@ -211,37 +232,6 @@ const save = async () => {
                   :options="labelOptions"
                 />
               </div>
-              <Input
-                v-model="option.start_time"
-                type="time"
-                :label="$t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.START_TIME')"
-              />
-              <Input
-                v-model="option.end_time"
-                type="time"
-                :label="$t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.END_TIME')"
-              />
-              <div class="flex flex-col gap-1">
-                <span class="text-sm text-n-slate-12">
-                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.DAYS') }}
-                </span>
-                <div class="flex gap-1">
-                  <button
-                    v-for="day in WEEK_DAYS"
-                    :key="day"
-                    type="button"
-                    class="size-8 rounded-lg text-xs font-medium outline outline-1 -outline-offset-1"
-                    :class="
-                      isDayOn(option, day)
-                        ? 'bg-n-blue-9 text-white outline-n-blue-9'
-                        : 'bg-n-surface-1 text-n-slate-11 outline-n-weak'
-                    "
-                    @click="toggleDay(option, day)"
-                  >
-                    {{ dayLabels[day] }}
-                  </button>
-                </div>
-              </div>
               <NextButton
                 icon="i-lucide-trash-2"
                 ruby
@@ -250,6 +240,54 @@ const save = async () => {
                 :disabled="state.options.length === 1"
                 @click="removeOption(index)"
               />
+              <div class="flex flex-col w-full gap-3 pl-9">
+                <label class="flex items-center gap-2 text-sm text-n-slate-12">
+                  <Switch v-model="option.hasSchedule" />
+                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.SCHEDULE') }}
+                </label>
+                <p v-if="!option.hasSchedule" class="text-xs text-n-slate-11">
+                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.ALWAYS_OPEN') }}
+                </p>
+                <div v-else class="grid gap-2">
+                  <div
+                    v-for="day in WEEK_DAYS"
+                    :key="day"
+                    class="flex flex-wrap items-center gap-3"
+                  >
+                    <label
+                      class="flex items-center gap-2 w-32 text-sm text-n-slate-12"
+                    >
+                      <Checkbox v-model="option.schedule[day].open" />
+                      {{ dayLabels[day] }}
+                    </label>
+                    <template v-if="option.schedule[day].open">
+                      <Input
+                        v-model="option.schedule[day].start"
+                        type="time"
+                        :placeholder="
+                          $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.START_TIME')
+                        "
+                      />
+                      <span class="text-sm text-n-slate-11">
+                        {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.UNTIL') }}
+                      </span>
+                      <Input
+                        v-model="option.schedule[day].end"
+                        type="time"
+                        :placeholder="
+                          $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.END_TIME')
+                        "
+                      />
+                    </template>
+                    <span v-else class="text-sm text-n-slate-11">
+                      {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.CLOSED') }}
+                    </span>
+                  </div>
+                  <p class="text-xs text-n-slate-11">
+                    {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.SCHEDULE_HELP') }}
+                  </p>
+                </div>
+              </div>
             </div>
             <div>
               <NextButton

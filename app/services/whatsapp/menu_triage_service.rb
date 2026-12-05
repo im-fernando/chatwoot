@@ -2,7 +2,7 @@
 # sector by number or name and the conversation opens with that sector's team and/or label. Configured per inbox in `menu_triage_config`:
 #   { 'enabled' => true, 'menu_message' => '...', 'invalid_message' => '...', 'confirmation_message' => '...',
 #     'options' => [{ 'label' => 'PDV', 'team_id' => 1, 'conversation_label' => 'pdv',
-#                     'days' => [1, 2, 3, 4, 5], 'start_time' => '07:00', 'end_time' => '17:00' }] }
+#                     'schedule' => { '1' => { 'start' => '07:00', 'end' => '00:00' }, '6' => { 'start' => '07:00', 'end' => '12:00' } } }] }
 # `team_id` and `conversation_label` are optional: a sector may only tag the conversation, only route it, or both.
 class Whatsapp::MenuTriageService
   STATE_KEY = 'menu_triage'.freeze
@@ -12,6 +12,7 @@ class Whatsapp::MenuTriageService
   CHOICE_PATTERN = /\A(?:op[cç][aã]o\s*)?(\d{1,2})[\s.)\-]*\z/i
   NAME_REPLY_MAX_WORDS = 6
   NAME_STOPWORDS = %w[dos das que com para por setor].freeze
+  WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0].freeze # menu and schedule text list Monday first
 
   pattr_initialize [:conversation!, :message!]
 
@@ -129,40 +130,57 @@ class Whatsapp::MenuTriageService
     end.join("\n")
   end
 
-  # `days` holds weekday numbers (0 = Sunday) the sector works; empty means every day.
-  # `start_time`/`end_time` ("HH:MM", inbox timezone) are optional; an end before the start crosses midnight.
+  # `schedule` maps weekday ("0" = Sunday) to { 'start', 'end' } in "HH:MM" (inbox timezone); days missing
+  # from it are closed and an empty schedule means 24/7. Blank or equal times mean the whole day, and an
+  # end before the start runs past midnight into the next day (e.g. 07:00 to 00:00, 22:00 to 06:00).
   def available?(option)
+    schedule = option['schedule']
+    return true if schedule.blank?
+
     now = Time.current.in_time_zone(inbox.timezone)
-    days = Array(option['days'])
-    return false if days.present? && days.map(&:to_i).exclude?(now.wday)
-
-    within_hours?(option, now.strftime('%H:%M'))
+    time = now.strftime('%H:%M')
+    open_today?(schedule[now.wday.to_s], time) || open_since_yesterday?(schedule[((now.wday - 1) % 7).to_s], time)
   end
 
-  def within_hours?(option, now)
-    start_time = option['start_time']
-    end_time = option['end_time']
-    return true if start_time.blank? || end_time.blank?
-    return now >= start_time && now < end_time if start_time <= end_time
+  def open_today?(hours, time)
+    return false if hours.nil?
+    return true if all_day?(hours)
+    return time >= hours['start'] && time < hours['end'] if hours['start'] < hours['end']
 
-    now >= start_time || now < end_time
+    time >= hours['start']
   end
 
-  # "seg a sex, das 07:00 às 17:00" — only the parts the sector actually restricts.
+  def open_since_yesterday?(hours, time)
+    return false if hours.nil? || all_day?(hours)
+
+    hours['start'] > hours['end'] && time < hours['end']
+  end
+
+  def all_day?(hours)
+    hours['start'].blank? || hours['end'].blank? || hours['start'] == hours['end']
+  end
+
+  # "seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00": consecutive days with the same hours are grouped.
   def schedule_text(option)
-    parts = [days_text(Array(option['days']).map(&:to_i).sort)]
-    if option['start_time'].present? && option['end_time'].present?
-      parts << I18n.t('conversations.menu_triage.hours', start: option['start_time'], end: option['end_time'])
+    open_days = WEEK_ORDER.filter_map do |day|
+      hours = option['schedule'][day.to_s]
+      [day, hours_text(hours)] if hours
     end
-    parts.compact.join(', ')
+    groups = open_days.slice_when { |(day_a, text_a), (day_b, text_b)| text_a != text_b || WEEK_ORDER.index(day_b) != WEEK_ORDER.index(day_a) + 1 }
+    groups.map { |group| [days_text(group.map(&:first)), group.first.last].compact.join(' ') }.join('; ')
+  end
+
+  def hours_text(hours)
+    return I18n.t('conversations.menu_triage.all_day') if all_day?(hours)
+
+    I18n.t('conversations.menu_triage.hours', start: hours['start'], end: hours['end'])
   end
 
   def days_text(days)
-    return if days.empty? || days.size == 7
+    return if days.size == 7
 
     names = I18n.t('conversations.menu_triage.day_names')
-    consecutive = days.size >= 3 && days.each_cons(2).all? { |a, b| b == a + 1 }
-    return I18n.t('conversations.menu_triage.days_range', from: names[days.first], to: names[days.last]) if consecutive
+    return I18n.t('conversations.menu_triage.days_range', from: names[days.first], to: names[days.last]) if days.size >= 3
 
     days.map { |day| names[day] }.join(', ')
   end
