@@ -1384,7 +1384,7 @@
     },
     "MENU_TRIAGE": {
       "TITLE": "Sector menu",
-      "SUBTITLE": "New WhatsApp conversations wait as pending until the contact picks a sector by number. The conversation then opens assigned to that sector's team. Anything sent before the choice (audio, photos) stays in the conversation.",
+      "SUBTITLE": "New WhatsApp conversations wait as pending until the contact picks a sector by number or name. The conversation then opens with the sector's team and/or label. Anything sent before the choice (audio, photos) stays in the conversation.",
       "MENU_MESSAGE": {
         "LABEL": "Menu message",
         "HELP": "Sent first. The numbered sector list is added below it automatically.",
@@ -1392,11 +1392,10 @@
       },
       "OPTIONS": {
         "LABEL": "Sectors",
-        "HELP": "The order defines the number the contact types. Days and hours are optional: outside them the sector shows as unavailable in the menu and the contact is told when it works.",
+        "HELP": "The order defines the number the contact types. Team and label are optional: the team routes the conversation, the label marks the sector so you can filter it. Days and hours are optional: outside them the sector shows as unavailable in the menu and the contact is told when it works.",
         "SECTOR": "Sector name",
         "SECTOR_PLACEHOLDER": "PDV/PAY (attendants system)",
         "TEAM": "Team",
-        "TEAM_PLACEHOLDER": "Select a team",
         "START_TIME": "Opens at",
         "END_TIME": "Closes at",
         "ADD": "Add sector",
@@ -1409,7 +1408,10 @@
           "4": "T",
           "5": "F",
           "6": "S"
-        }
+        },
+        "NO_TEAM": "None (any agent)",
+        "NO_LABEL": "None",
+        "CONVERSATION_LABEL": "Label"
       },
       "INVALID_MESSAGE": {
         "LABEL": "Invalid option message",
@@ -1421,10 +1423,11 @@
         "HELP": "Sent after the choice. Use {protocol} for the ticket number and {sector} for the chosen sector. Leave empty to send nothing.",
         "PLACEHOLDER": "Your ticket number is {protocol}. Please wait, the {sector} team will be with you shortly."
       },
-      "NO_OPTIONS": "Add at least one sector with a team before enabling the menu.",
+      "NO_OPTIONS": "Add at least one sector before enabling the menu.",
       "SAVE": "Save",
       "SAVE_SUCCESS": "Sector menu saved",
-      "SAVE_ERROR": "Could not save the sector menu"
+      "SAVE_ERROR": "Could not save the sector menu",
+      "NAME_REQUIRED": "Fill in the sector name of every sector with a team or label."
     }
   }
 }

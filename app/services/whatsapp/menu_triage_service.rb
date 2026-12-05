@@ -1,8 +1,9 @@
 # Sector menu for WhatsApp inboxes: new conversations start as pending, the contact picks a
-# sector by number (or by tapping an interactive option, which arrives as its title) and the
-# conversation opens assigned to that sector's team. Configured per inbox in `menu_triage_config`:
+# sector by number or name and the conversation opens with that sector's team and/or label. Configured per inbox in `menu_triage_config`:
 #   { 'enabled' => true, 'menu_message' => '...', 'invalid_message' => '...', 'confirmation_message' => '...',
-#     'options' => [{ 'label' => 'PDV', 'team_id' => 1, 'days' => [1, 2, 3, 4, 5], 'start_time' => '07:00', 'end_time' => '17:00' }] }
+#     'options' => [{ 'label' => 'PDV', 'team_id' => 1, 'conversation_label' => 'pdv',
+#                     'days' => [1, 2, 3, 4, 5], 'start_time' => '07:00', 'end_time' => '17:00' }] }
+# `team_id` and `conversation_label` are optional: a sector may only tag the conversation, only route it, or both.
 class Whatsapp::MenuTriageService
   STATE_KEY = 'menu_triage'.freeze
   # Customers often send several messages in a row (audio + "oi" + ...). Within this window after
@@ -99,6 +100,7 @@ class Whatsapp::MenuTriageService
       team: team,
       additional_attributes: conversation.additional_attributes.merge(STATE_KEY => { 'status' => 'completed', 'sector' => option['label'] })
     )
+    conversation.add_labels(option['conversation_label'])
     send_confirmation(option)
     send_media_note
   end

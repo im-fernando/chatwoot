@@ -18,6 +18,7 @@ const props = defineProps({
 const { t } = useI18n();
 const store = useStore();
 const teams = useMapGetter('teams/getTeams');
+const labels = useMapGetter('labels/getLabels');
 // Literal tokens the backend replaces; passed as params because vue-i18n reads {{ }} as interpolation.
 const placeholders = { protocol: '{{protocolo}}', sector: '{{setor}}' };
 
@@ -30,9 +31,15 @@ const state = reactive({
   options: [],
 });
 
-const teamOptions = computed(() =>
-  teams.value.map(team => ({ label: team.name, value: team.id }))
-);
+const teamOptions = computed(() => [
+  { label: t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.NO_TEAM'), value: '' },
+  ...teams.value.map(team => ({ label: team.name, value: team.id })),
+]);
+
+const labelOptions = computed(() => [
+  { label: t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.NO_LABEL'), value: '' },
+  ...labels.value.map(label => ({ label: label.title, value: label.title })),
+]);
 
 const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const dayLabels = computed(() => [
@@ -49,6 +56,7 @@ const dayLabels = computed(() => [
 const emptyOption = () => ({
   label: '',
   team_id: '',
+  conversation_label: '',
   days: [],
   start_time: '',
   end_time: '',
@@ -73,24 +81,39 @@ const loadConfig = () => {
   state.options = (config.options || []).map(option => ({
     ...emptyOption(),
     ...option,
+    team_id: option.team_id || '',
+    conversation_label: option.conversation_label || '',
+    days: option.days || [],
   }));
   if (!state.options.length) state.options = [emptyOption()];
 };
 
 onMounted(() => {
   store.dispatch('teams/get');
+  store.dispatch('labels/get');
   loadConfig();
 });
 watch(() => props.inbox.id, loadConfig);
 
+// Rows left completely blank are dropped; a row with a team or label needs a sector name.
 const filledOptions = computed(() =>
-  state.options.filter(option => option.label.trim() && option.team_id)
+  state.options.filter(option => option.label.trim())
+);
+const hasUnnamedOptions = computed(() =>
+  state.options.some(
+    option =>
+      !option.label.trim() && (option.team_id || option.conversation_label)
+  )
 );
 
 const addOption = () => state.options.push(emptyOption());
 const removeOption = index => state.options.splice(index, 1);
 
 const save = async () => {
+  if (hasUnnamedOptions.value) {
+    useAlert(t('INBOX_MGMT.MENU_TRIAGE.NAME_REQUIRED'));
+    return;
+  }
   if (state.enabled && !filledOptions.value.length) {
     useAlert(t('INBOX_MGMT.MENU_TRIAGE.NO_OPTIONS'));
     return;
@@ -108,7 +131,8 @@ const save = async () => {
         confirmation_message: state.confirmationMessage,
         options: filledOptions.value.map(option => ({
           label: option.label.trim(),
-          team_id: Number(option.team_id),
+          team_id: option.team_id ? Number(option.team_id) : null,
+          conversation_label: option.conversation_label,
           days: option.days.length === WEEK_DAYS.length ? [] : option.days,
           start_time: option.start_time,
           end_time: option.end_time,
@@ -176,12 +200,15 @@ const save = async () => {
                 <span class="text-sm text-n-slate-12">
                   {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.TEAM') }}
                 </span>
+                <SelectInput v-model="option.team_id" :options="teamOptions" />
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="text-sm text-n-slate-12">
+                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.CONVERSATION_LABEL') }}
+                </span>
                 <SelectInput
-                  v-model="option.team_id"
-                  :options="teamOptions"
-                  :placeholder="
-                    $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.TEAM_PLACEHOLDER')
-                  "
+                  v-model="option.conversation_label"
+                  :options="labelOptions"
                 />
               </div>
               <Input
