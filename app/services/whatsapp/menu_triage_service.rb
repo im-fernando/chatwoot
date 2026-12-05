@@ -24,7 +24,9 @@ class Whatsapp::MenuTriageService
   def perform
     return unless message.incoming? && self.class.enabled_for?(inbox)
 
-    conversation.with_lock do
+    # A conversation created in this same request still has the DB-generated display_id as an
+    # unpersisted change, and with_lock refuses dirty records, so reload it first.
+    conversation.reload.with_lock do
       next unless conversation.pending? && state['status'] != 'completed'
 
       I18n.with_locale(account.locale) { handle_message }
@@ -116,7 +118,7 @@ class Whatsapp::MenuTriageService
   # The bot only shows the menu, so whatever the customer sent before choosing (usually an audio
   # explaining the problem) stays above it in the conversation. This note points the agent to it.
   def send_media_note
-    media_count = conversation.messages.incoming.where.not(id: message.id).joins(:attachments).distinct.count
+    media_count = Attachment.where(message: conversation.messages.incoming.where.not(id: message.id)).distinct.count(:message_id)
     return if media_count.zero?
 
     Messages::MessageBuilder.new(nil, conversation, { content: I18n.t('conversations.menu_triage.media_note', count: media_count),
