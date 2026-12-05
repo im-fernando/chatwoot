@@ -37,6 +37,14 @@ const teamOptions = computed(() => [
   ...teams.value.map(team => ({ label: team.name, value: team.id })),
 ]);
 
+const scheduleOptions = computed(() => [
+  { label: t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.ALWAYS_OPEN'), value: '' },
+  ...state.schedules.map(schedule => ({
+    label: schedule.name || t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.UNNAMED'),
+    value: schedule.id,
+  })),
+]);
+
 const labelOptions = computed(() => [
   { label: t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.NO_LABEL'), value: '' },
   ...labels.value.map(label => ({ label: label.title, value: label.title })),
@@ -153,7 +161,7 @@ const emptyOption = () => ({
   label: '',
   team_id: '',
   conversation_label: '',
-  schedule_ids: [],
+  schedule_id: '',
 });
 
 const loadConfig = () => {
@@ -172,7 +180,7 @@ const loadConfig = () => {
     label: option.label,
     team_id: option.team_id || '',
     conversation_label: option.conversation_label || '',
-    schedule_ids: option.schedule_ids || [],
+    schedule_id: option.schedule_id || '',
   }));
   if (!state.options.length) state.options = [emptyOption()];
 };
@@ -192,14 +200,8 @@ const addSchedule = () => {
 const removeSchedule = index => {
   const [removed] = state.schedules.splice(index, 1);
   state.options.forEach(option => {
-    option.schedule_ids = option.schedule_ids.filter(id => id !== removed.id);
+    if (option.schedule_id === removed.id) option.schedule_id = '';
   });
-};
-
-const toggleSchedule = (option, scheduleId) => {
-  option.schedule_ids = option.schedule_ids.includes(scheduleId)
-    ? option.schedule_ids.filter(id => id !== scheduleId)
-    : [...option.schedule_ids, scheduleId];
 };
 
 // Rows left completely blank are dropped; a row with a team or label needs a sector name.
@@ -210,9 +212,7 @@ const hasUnnamedOptions = computed(() =>
   state.options.some(
     option =>
       !option.label.trim() &&
-      (option.team_id ||
-        option.conversation_label ||
-        option.schedule_ids.length)
+      (option.team_id || option.conversation_label || option.schedule_id)
   )
 );
 const hasInvalidSchedules = computed(() =>
@@ -258,7 +258,7 @@ const save = async () => {
           label: option.label.trim(),
           team_id: option.team_id ? Number(option.team_id) : null,
           conversation_label: option.conversation_label,
-          schedule_ids: option.schedule_ids,
+          schedule_id: option.schedule_id || null,
         })),
       },
     });
@@ -474,6 +474,15 @@ const save = async () => {
                   :options="labelOptions"
                 />
               </div>
+              <div class="flex flex-col gap-1">
+                <span class="text-sm text-n-slate-12">
+                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.SCHEDULE') }}
+                </span>
+                <SelectInput
+                  v-model="option.schedule_id"
+                  :options="scheduleOptions"
+                />
+              </div>
               <NextButton
                 icon="i-lucide-trash-2"
                 ruby
@@ -482,34 +491,6 @@ const save = async () => {
                 :disabled="state.options.length === 1"
                 @click="removeOption(index)"
               />
-              <div class="flex flex-wrap items-center w-full gap-2 pl-9">
-                <span class="text-sm text-n-slate-12">
-                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.SCHEDULES') }}
-                </span>
-                <button
-                  v-for="schedule in state.schedules"
-                  :key="schedule.id"
-                  type="button"
-                  class="px-2 py-1 rounded-lg text-xs font-medium outline outline-1 -outline-offset-1"
-                  :class="
-                    option.schedule_ids.includes(schedule.id)
-                      ? 'bg-n-blue-9 text-white outline-n-blue-9'
-                      : 'bg-n-surface-1 text-n-slate-11 outline-n-weak'
-                  "
-                  @click="toggleSchedule(option, schedule.id)"
-                >
-                  {{
-                    schedule.name ||
-                    $t('INBOX_MGMT.MENU_TRIAGE.SCHEDULES.UNNAMED')
-                  }}
-                </button>
-                <span
-                  v-if="!option.schedule_ids.length"
-                  class="text-xs text-n-slate-11"
-                >
-                  {{ $t('INBOX_MGMT.MENU_TRIAGE.OPTIONS.ALWAYS_OPEN') }}
-                </span>
-              </div>
             </div>
             <div>
               <NextButton

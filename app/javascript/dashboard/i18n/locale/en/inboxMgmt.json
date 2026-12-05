@@ -1400,8 +1400,8 @@
         "NO_TEAM": "None (any agent)",
         "NO_LABEL": "None",
         "CONVERSATION_LABEL": "Label",
-        "ALWAYS_OPEN": "none selected: works 24 hours, every day",
-        "SCHEDULES": "Opening hours:"
+        "ALWAYS_OPEN": "24 hours, every day",
+        "SCHEDULE": "Opening hours"
       },
       "INVALID_MESSAGE": {
         "LABEL": "Invalid option message",

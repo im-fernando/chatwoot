@@ -1297,8 +1297,8 @@
         "NO_TEAM": "Nenhum (qualquer atendente)",
         "NO_LABEL": "Nenhuma",
         "CONVERSATION_LABEL": "Etiqueta",
-        "ALWAYS_OPEN": "nenhum marcado: atende 24 horas, todos os dias",
-        "SCHEDULES": "Horários:"
+        "ALWAYS_OPEN": "24 horas, todos os dias",
+        "SCHEDULE": "Horário"
       },
       "INVALID_MESSAGE": {
         "LABEL": "Mensagem de opção inválida",

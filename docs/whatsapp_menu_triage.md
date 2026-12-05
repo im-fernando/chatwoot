@@ -56,9 +56,10 @@ problema.
      **"Outro horário em outros dias"** e marque só esse dia. Ex.: "Comercial" = Seg–Sex
      07:00 até 18:00 + Sáb 07:00 até 12:00. Clique em **Concluir** (ou salve) e o horário
      fica recolhido numa linha de resumo; o lápis abre de novo para editar.
-   - **Setores**: nome (obrigatório), time e etiqueta (opcionais), e os **horários** que
-     o setor usa, clicando nos nomes. Pode marcar mais de um (PDV = Comercial + Fim de
-     semana). Nenhum marcado = 24 horas, todos os dias. A ordem define o número.
+   - **Setores**: nome (obrigatório) e, opcionais, time, etiqueta e **horário** (um dos
+     horários cadastrados acima; "24 horas, todos os dias" se nenhum). A ordem define o
+     número. Um setor segue um horário só: se ele tem horários diferentes em alguns dias,
+     isso vai dentro do próprio horário, em outra faixa.
    - **Mensagem de opção inválida**: enviada quando o cliente manda algo que não é opção.
    - **Mensagem de confirmação**: enviada depois da escolha. `{{protocolo}}` vira o número
      da conversa (ex.: `#0042`) e `{{setor}}` vira o setor escolhido. Vazia = não envia.
@@ -112,11 +113,10 @@ tiver time), com o áudio lá em cima, mais uma
   a mensagem de opção inválida com a lista de novo. Um número errado (ex.: `9`) sempre recebe
   a resposta.
 - **Setor fora do horário**: no menu ele aparece com ⚠️ "indisponível agora" e o horário
-  de todos os horários marcados no setor, agrupando dias iguais ("seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00").
+  do horário do setor, agrupando dias iguais ("seg a sex das 07:00 às 17:00; sáb das 07:00 às 12:00").
   Se o cliente escolher mesmo assim, recebe "*Fiscal* não está em atendimento agora
   (atendimento ...). Escolha outra opção:" e a lista.
 - **Regras do horário**:
-  - o setor está aberto se **qualquer** um dos horários marcados nele estiver aberto;
   - dia desmarcado = fechado o dia inteiro;
   - dia marcado com horários em branco (ou abertura igual ao fechamento) = o dia todo;
   - fechamento antes da abertura passa da meia-noite: "07:00 até 00:00" fecha à meia-noite,
@@ -148,7 +148,7 @@ tiver time), com o áudio lá em cima, mais uma
   "07:00", "end": "18:00" } } }]` (0 = domingo; dia ausente = fechado). Excluir um horário na
   tela tira ele dos setores.
 - O setor guarda `label` (nome no menu), `team_id`, `conversation_label` (título da
-  etiqueta) e `schedule_ids`, todos opcionais menos o nome.
+  etiqueta) e `schedule_id`, todos opcionais menos o nome.
 - Estado por conversa em `additional_attributes['menu_triage']`: `awaiting_choice` (com
   `prompted_at`) ou `completed` (com o `sector` escolhido).
 - Textos fixos (lista, indisponível, nota) em `config/locales/{en,pt,pt_BR}.yml`, chave

@@ -280,7 +280,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
                        template: [:name, :template_id, :friendly_name, :content_sid, :approval_sid, :created_at, :language, :status] }] },
      { menu_triage_config: [:enabled, :menu_message, :invalid_message, :confirmation_message,
                             { schedules: [:id, :name, { days: [:start, :end] }],
-                              options: [:label, :team_id, :conversation_label, { schedule_ids: [] }] }] }]
+                              options: [:label, :team_id, :conversation_label, :schedule_id] }] }]
   end
 
   def permitted_params(channel_attributes = [])
